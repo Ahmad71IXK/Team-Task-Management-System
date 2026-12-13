@@ -31,6 +31,12 @@ The user asked Codex to create the database schema and entities using the accept
 
 The first test expected SQLSTATE `23503` for both an invalid assignment and a restricted deletion. PGlite reported `23001` for the deletion. The corrected test checks each code and the specific constraint. An npm audit also prompted a TypeORM upgrade and a switch to its public `DataSourceOptions` type. The backend build and database tests passed via `npm test`. A standalone PostgreSQL run and human review remain open.
 
+## NestJS initialization, seed and authorization
+
+The user selected application startup, demo data and authentication with authorization. Codex implemented a global session guard, a manager-only developer directory, reusable visibility queries and an explicit transactional seed. The seed skips a completed run to preserve changes to demo projects and passwords.
+
+The NestJS integration tests use Supertest and PGlite. They exercise invalid login, origin and role rejection, expiration, replay after logout, rate limiting and visibility for two developers on one project. The compiled migration and seed commands were also run against an isolated PGlite instance. The second seed reported no changes. Project and task endpoints still need to apply these queries and enforce their write rules.
+
 ## Suggested prompts for later work
 
 These examples have not been executed. Use one feature at a time and adapt each prompt to the actual code.

@@ -25,7 +25,7 @@ flowchart LR
 
 - **Frontend** — React Router handles navigation. TanStack Query owns server data. Keep filters in the URL and form drafts in local state.
 - **Development and delivery** — Vite proxies `/api` locally. In Compose the web container serves the built app, proxies `/api` and falls back to the SPA for browser routes. Start the API after database readiness and successful migrations. Enable demo seeding explicitly.
-- **Configuration** — Plan for `DATABASE_URL`, `APP_ORIGIN`, `SESSION_TTL_HOURS`, `COOKIE_SECURE`, `SEED_DEMO` and `DEMO_PASSWORD`. Compose also needs database initialization settings. Validate required settings at startup. Keep secrets out of Git, logs, frontend bundles and example values.
+- **Configuration** — See [the environment template](../backend/.env.example) for database, port, origin and session settings. Only the explicit seed command needs `DEMO_PASSWORD`. Keep secrets out of Git, logs, frontend bundles and example values.
 
 ## Permissions
 

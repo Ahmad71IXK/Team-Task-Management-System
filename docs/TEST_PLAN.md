@@ -2,7 +2,7 @@
 
 [Schedule](../PLAN.md) · [Business rules](ARCHITECTURE.md) · [API](API.md)
 
-**Status** — The [database tests](../backend/test/schema.test.cjs) cover migrations, rollback, membership constraints, defaults, joins, comments and history using PGlite. Run them with `npm test` from `backend/`. The HTTP scenarios and browser rehearsal below remain planned.
+**Status** — Run `npm test` from `backend/`. The [database tests](../backend/test/schema.test.cjs) cover migrations, rollback and constraints. The [NestJS tests](../backend/test/auth.test.cjs) cover repeatable seeding, visibility queries, login, expiry, logout, origin checks, rate limits and the manager-only developer directory. Project and task endpoint checks and the browser rehearsal remain planned.
 
 ## Repeatable demo and test data
 
@@ -30,7 +30,7 @@ Ada and Ben share Atlas. This makes T4 a useful check for accidental access thro
 
 ## Automated checks
 
-Use Jest for the transition matrix and deadline calculations. Run NestJS HTTP integration tests with Supertest against a dedicated PostgreSQL test database using the actual migrations, guards, validation and exception filter. Use separate cookie sessions for each actor. Restore fixtures between scenarios and never reset the developer's database.
+Use the Node test runner and Supertest with the actual migrations, guards, validation and exception filter. Use separate cookie sessions for each actor. Restore fixtures between scenarios and never reset the developer's database. Verify concurrency separately on standalone PostgreSQL.
 
 | ID | Exercise | Expected result |
 | --- | --- | --- |

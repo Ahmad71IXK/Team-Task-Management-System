@@ -1,0 +1,29 @@
+import 'dotenv/config';
+
+function integer(name: string, fallback: number, max: number) {
+  const value = Number(process.env[name] ?? fallback);
+  if (!Number.isInteger(value) || value < 1 || value > max) throw new Error('Invalid ' + name);
+  return value;
+}
+
+function settings() {
+  const url = process.env.DATABASE_URL;
+  if (!url || !['postgres:', 'postgresql:'].includes(new URL(url).protocol)) {
+    throw new Error('A PostgreSQL DATABASE_URL is required.');
+  }
+  const origin = process.env.APP_ORIGIN;
+  if (!origin || !/^https?:\/\//.test(origin) || new URL(origin).origin !== origin) {
+    throw new Error('APP_ORIGIN must be an HTTP(S) origin without a trailing slash.');
+  }
+  const secure = process.env.COOKIE_SECURE ?? 'true';
+  if (!['true', 'false'].includes(secure)) throw new Error('Invalid COOKIE_SECURE');
+  if (process.env.NODE_ENV === 'production' && (secure !== 'true' || !origin.startsWith('https:'))) {
+    throw new Error('Production requires HTTPS and secure cookies.');
+  }
+  return {
+    url, origin, secure: secure === 'true', port: integer('PORT', 3000, 65535),
+    ttl: integer('SESSION_TTL_HOURS', 12, 720) * 3600000,
+  };
+}
+
+export const config = settings();

@@ -1,8 +1,8 @@
 # Team Task Management System
 
-**Database stage** — The PostgreSQL migration, TypeORM entities and isolated database tests are implemented. The NestJS API, React frontend, demo seed and Docker setup remain planned.
+**Backend progress** — NestJS now serves session authentication and a manager-only developer directory. The PostgreSQL migration, demo seed and authorization queries are implemented. Project, task and dashboard endpoints, the frontend and Docker setup remain planned.
 
-## Run the database checks
+## Install and test
 
 Use Node.js 24.11+ on the 24.x line. From the repository root run these commands.
 
@@ -12,11 +12,31 @@ npm ci
 npm test
 ```
 
-The tests compile TypeScript and use an isolated in-memory PostgreSQL engine through PGlite. They do not use your configured database.
+The tests compile TypeScript and run the database and NestJS HTTP checks against isolated PGlite databases. They do not use your configured database.
+
+## Start the API
 
 To initialize an empty development database on PostgreSQL 16 or later, copy `backend/.env.example` to `backend/.env` and set `DATABASE_URL` to its PostgreSQL connection URL. From `backend/` run `npm run migration:run`. The initial rollback via `npm run migration:revert` drops all seven application tables and their data. Use it only on a disposable database.
 
-The main demo follows one task from assignment to completion. A manager creates a project, adds a developer and assigns work. The developer signs in, starts the task, adds a comment and completes it. The manager reviews the history and reopens the task. Both dashboards reflect the change within each user's scope.
+For a local demo, set `DEMO_PASSWORD` in the ignored `backend/.env` file to a unique password of 12–128 characters. Run these commands from `backend/` after migrating.
+
+```sh
+npm run seed
+npm start
+```
+
+The seed creates `manager@example.test`, `ada@example.test` and `ben@example.test`, three projects and six tasks. All three demo accounts use the supplied password. Repeating the command preserves edits and passwords. Seeding is disabled in production. Starting the server alone never seeds data.
+
+The default API base URL is `http://localhost:3000/api`. Set the request `Origin` header to the exact configured `APP_ORIGIN` on writes, including login and logout. The default is `http://localhost:5173` for a local frontend proxy. Use a cookie-aware HTTP client and retain the session cookie between requests.
+
+| Endpoint | Behavior |
+| --- | --- |
+| `POST /api/auth/login` | Send JSON with `email` and `password`. Returns the user and sets an HttpOnly cookie. Limited to 10 requests per minute per IP. |
+| `GET /api/auth/me` | Returns the current user or 401 for an invalid session. |
+| `GET /api/developers` | Managers receive developer IDs and names. Developers receive 403. |
+| `POST /api/auth/logout` | Revokes the session, clears the cookie and returns 204. |
+
+Sessions default to 12 hours. Use `COOKIE_SECURE=false` only for local HTTP. Production requires `COOKIE_SECURE=true` and an HTTPS application origin. Keep `.env` out of version control.
 
 ## Start here
 
