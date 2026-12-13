@@ -17,7 +17,7 @@
 | Developer progress uses assigned tasks only | Project-wide totals could reveal work outside the developer's scope. | Compare all three dashboard views in D1. |
 | Composite membership constraint and transactional history | A membership change or failed history insert could otherwise leave inconsistent data. | Run P2–P3 and S3–S4 against PostgreSQL. |
 
-**Open issue** — Docker was not found on the inspected shell's PATH. Check Docker Compose availability at the first implementation checkpoint.
+**Environment** — Docker was absent from the local PATH. The backend image was later tested with a temporary Docker engine in WSL. The full Docker Compose rehearsal remains open.
 
 **Planning scope** — The initial planning session produced documentation only.
 
@@ -45,6 +45,14 @@ The user selected project management, task management, comments, status rules, a
 - **Concurrent writes** — Lock the visible task row, check the version, and save the status and event together. A test intentionally blocked history inserts and verified that the task retained its original status, version and timestamp.
 - **Issue and correction** — The first competing requests on PGlite produced a connection error because its socket accepts only one connection. The same test passed on PostgreSQL. The test harness now limits the PGlite pool to one and uses multiple connections for PostgreSQL.
 - **Verification** — Running `npm test` in `backend/` passed 22 checks under PGlite and again with `TEST_POSTGRES_URL` pointing to an isolated PostgreSQL 17.12 server. Competing edits returned 200 and 409 with one recorded change. Human review and the browser rehearsal remain pending.
+
+## OpenAPI, backend review and Docker
+
+The user selected Swagger documentation, a backend code review and the backend Dockerfile. Codex added NestJS OpenAPI metadata for the public payloads and cookie-based sessions, reviewed the handlers and built a multi-stage image. The image runs as a non-root user and uses an explicit migration step. Production disables the documentation routes.
+
+The review reproduced a JSON parser error that included request text. The exception filter now returns a fixed message, covered by an HTTP test. The project detail query now checks access and reads membership in the same database snapshot. The local development origin was changed to support signing in directly through Swagger.
+
+The generated OpenAPI document passed schema validation. All 24 checks passed under PGlite and again with PostgreSQL 17.12. See the [backend review](TEST_PLAN.md#backend-review) for the container checks and remaining limitations. The developer still needs to review the changes and rehearse the browser workflow.
 
 ## Suggested prompts for later work
 

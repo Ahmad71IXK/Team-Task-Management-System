@@ -28,8 +28,12 @@ export class ProjectsService {
     @InjectRepository(ProjectMember) private readonly members: Repository<ProjectMember>,
   ) {}
 
-  async list(actor: Identity, projectId?: string) {
-    const query = visibleProjects(this.projects, actor)
+  list(actor: Identity) {
+    return this.summaries(this.projects, actor);
+  }
+
+  private async summaries(projects: Repository<Project>, actor: Identity, projectId?: string) {
+    const query = visibleProjects(projects, actor)
       .leftJoin(Task, 'task', 'task.projectId = project.id AND ' + taskScope(actor), { viewerId: actor.id })
       .select('project.id', 'id')
       .addSelect('project.name', 'name')
@@ -53,18 +57,21 @@ export class ProjectsService {
     }));
   }
 
-  async detail(actor: Identity, id: string) {
-    const [project] = await this.list(actor, id);
-    if (!project) throw new NotFoundException('Project not found.');
-    const members = await this.members.createQueryBuilder('member')
-      .innerJoin('member.developer', 'developer')
-      .select('developer.id', 'id')
-      .addSelect('developer.name', 'name')
-      .where('member.projectId = :id', { id })
-      .orderBy('developer.name', 'ASC')
-      .addOrderBy('developer.id', 'ASC')
-      .getRawMany<{ id: string; name: string }>();
-    return { ...project, members };
+  detail(actor: Identity, id: string) {
+    // Check membership and read the roster from the same database snapshot.
+    return this.projects.manager.transaction('REPEATABLE READ', async tx => {
+      const [project] = await this.summaries(tx.getRepository(Project), actor, id);
+      if (!project) throw new NotFoundException('Project not found.');
+      const members = await tx.createQueryBuilder(ProjectMember, 'member')
+        .innerJoin('member.developer', 'developer')
+        .select('developer.id', 'id')
+        .addSelect('developer.name', 'name')
+        .where('member.projectId = :id', { id })
+        .orderBy('developer.name', 'ASC')
+        .addOrderBy('developer.id', 'ASC')
+        .getRawMany<{ id: string; name: string }>();
+      return { ...project, members };
+    });
   }
 
   async create(actor: Identity, input: CreateProjectDto) {

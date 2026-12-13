@@ -1,6 +1,6 @@
 # Team Task Management System
 
-**Backend progress** — NestJS now serves authentication, developer selection, project membership, task management, comments, status history and dashboard statistics. See the [REST API reference](docs/API.md) for the request formats. Swagger, the React interface and Docker Compose remain planned.
+**Backend progress** — The NestJS API, PostgreSQL migrations, demo data, Swagger documentation and [backend Dockerfile](backend/Dockerfile) are ready. The React interface and full Docker Compose setup remain planned.
 
 ## Install and test
 
@@ -27,10 +27,18 @@ npm start
 
 The seed creates `manager@example.test`, `ada@example.test` and `ben@example.test`, three projects and six tasks. All three demo accounts use the supplied password. Repeating the command preserves edits and passwords. Seeding is disabled in production. Starting the server alone never seeds data.
 
-The default API base URL is `http://localhost:3000/api`. Set the request `Origin` header to the exact configured `APP_ORIGIN` on writes, including login and logout. The default is `http://localhost:5173` for a local frontend proxy. Use a cookie-aware HTTP client and retain the session cookie between requests.
+## Try the API with Swagger
+
+1. Open [Swagger UI](http://localhost:3000/api/docs) after starting the development API. The [OpenAPI JSON](http://localhost:3000/api/docs/openapi.json) is also available. Both routes are disabled in production.
+2. Expand **POST /api/auth/login**, choose **Try it out**, and enter the manager email and your local demo password. Execute the request. The browser stores the HttpOnly cookie.
+3. Execute **GET /api/auth/me** and **GET /api/dashboard**. A fresh manager session should show three projects and six tasks. Follow the [task walkthrough](docs/API.md#example-workflow) to record status changes.
+4. Log out, sign in as Ada and check the dashboard again. Ada sees two projects and three tasks in the original seed.
+
+The default API base URL is `http://localhost:3000/api`. Writes require an `Origin` header matching `APP_ORIGIN`. Browsers set this automatically. For direct Swagger use, set `APP_ORIGIN=http://localhost:3000` as in the current template. If you use a development proxy at `http://localhost:5173`, configure that origin and open Swagger through the same proxy. Restart the API after changing the environment.
 
 | Endpoint | Behavior |
 | --- | --- |
+| `GET /api/health` | Public readiness check. Returns 200 if the task table can be queried and 503 otherwise. |
 | `POST /api/auth/login` | Send JSON with `email` and `password`. Returns the user and sets an HttpOnly cookie. Limited to 10 requests per minute per IP. |
 | `GET /api/auth/me` | Returns the current user or 401 for an invalid session. |
 | `GET /api/developers` | Managers receive developer IDs and names. Developers receive 403. |
@@ -42,6 +50,29 @@ The default API base URL is `http://localhost:3000/api`. Set the request `Origin
 | `GET /api/dashboard` | Get counts and project completion percentages for the signed-in user. |
 
 Sessions default to 12 hours. Use `COOKIE_SECURE=false` only for local HTTP. Production requires `COOKIE_SECURE=true` and an HTTPS application origin. Keep `.env` out of version control.
+
+## Run the backend in Docker
+
+From the repository root, copy `backend/.env.example` to `backend/.env.docker` for local development. Use a PostgreSQL URL reachable from inside the container. The commands below map `host.docker.internal` to the Docker host for an existing local PostgreSQL server. Ensure PostgreSQL accepts connections from the container. Keep the development origin and port from the template.
+
+```sh
+docker build -t team-tasks-api ./backend
+docker run --rm --add-host=host.docker.internal:host-gateway --env-file backend/.env.docker team-tasks-api node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js
+```
+
+To create local demo data, set `DEMO_PASSWORD` in the local file for this one-off command. Remove it from the file before starting the API.
+
+```sh
+docker run --rm --add-host=host.docker.internal:host-gateway --env-file backend/.env.docker team-tasks-api node dist/database/seeds/run.js
+```
+
+Start the API and check [readiness](http://localhost:3000/api/health). Stop it with `docker stop team-tasks-api` from another terminal.
+
+```sh
+docker run --rm --name team-tasks-api --add-host=host.docker.internal:host-gateway --env-file backend/.env.docker -p 127.0.0.1:3000:3000 team-tasks-api
+```
+
+The image runs compiled JavaScript as the `node` user. It defaults to production. The local template explicitly selects development for Swagger and HTTP cookies. For production, use a separate configuration with `NODE_ENV=production`, a trusted HTTPS origin and secure cookies. Run migrations before starting the API. The container does not automatically migrate or seed.
 
 ## Start here
 
@@ -63,6 +94,6 @@ Use React with Vite and TypeScript in `frontend/`, NestJS with TypeORM in `backe
 
 Managers create and update projects, add developers and assign tasks. Developers can view their projects and work only on tasks assigned to them. The API enforces these permissions and records each status change.
 
-## Before submission
+## Verification
 
-Replace this planning introduction with verified setup instructions. Include prerequisites, how to create the local environment file, startup and migration steps, demo account setup, app and Swagger URLs, test commands, shutdown steps and known limitations. Keep the design notes and AI log linked. Never commit real credentials.
+See the [backend review and test results](docs/TEST_PLAN.md#backend-review) for the checks performed and the remaining integration work.

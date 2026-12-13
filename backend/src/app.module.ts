@@ -7,8 +7,10 @@ import { options } from './database/options';
 import { ProjectsModule } from './projects/projects.module';
 import { TasksModule } from './tasks/tasks.module';
 import { UsersModule } from './users/users.module';
+import { HealthController } from './health.controller';
 
 @Module({
+  controllers: [HealthController],
   imports: [
     TypeOrmModule.forRoot({ ...options, url: config.url, poolSize: config.poolSize, retryAttempts: 3 }),
     AuthModule,

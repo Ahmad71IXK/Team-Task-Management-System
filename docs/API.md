@@ -2,12 +2,15 @@
 
 [Architecture and permissions](ARCHITECTURE.md) · [Frontend](FRONTEND.md) · [Acceptance checks](TEST_PLAN.md)
 
-All paths below are relative to `/api`. Send JSON, UUIDs and ISO 8601 timestamps with an explicit offset. Keep the login cookie for subsequent requests. Send the configured `Origin` header on every write, including login and logout. Swagger UI is still planned.
+All paths below are relative to `/api`. Send JSON, UUIDs and ISO 8601 timestamps with an explicit offset. Keep the login cookie for subsequent requests. Send the configured `Origin` header on every write, including login and logout.
+
+In development, use [Swagger UI](http://localhost:3000/api/docs) or import [the OpenAPI document](http://localhost:3000/api/docs/openapi.json). Open the UI through the configured application origin. Use the login operation to establish a session. The browser sends the cookie automatically. Production disables both documentation routes.
 
 ## Session and projects
 
 | Method and path | Access | Input and expected result |
 | --- | --- | --- |
+| `GET /health` | Public | Readiness probe. Returns `{"status":"ok"}` with 200 after migration, or 503 if the task table cannot be queried. |
 | `POST /auth/login` | Public | Email and password. Set the session cookie and return the current user, 200. |
 | `GET /auth/me` | Signed in | Return `id`, `name`, `email` and `role`, 200. |
 | `POST /auth/logout` | Signed in | Revoke the session and expire its cookie, 204. |
@@ -96,6 +99,7 @@ Request DTOs reject unknown fields and malformed IDs. Required text values canno
 | 422 | A well-formed ID refers to an absent or ineligible developer, or an assignee outside the project |
 | 429 | Login attempts exceed the configured limit |
 | 500 | Unexpected failure with a generic message and request ID |
+| 503 | The readiness probe cannot reach the task table |
 
 Use one error format. The client can branch on `code` and show a field error when `fields` is present.
 

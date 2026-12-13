@@ -12,6 +12,10 @@ export class HttpErrorFilter implements ExceptionFilter {
       return response.status(500).json({ code: 'INTERNAL_ERROR', message: 'Request failed.', requestId });
     }
     const status = error.getStatus();
+    // Parser messages can contain the original request, including login credentials.
+    if (status === 400 && error.cause instanceof SyntaxError) {
+      return response.status(400).json({ code: 'BAD_REQUEST', message: 'Invalid JSON body.' });
+    }
     const body = error.getResponse();
     const message = typeof body === 'object' && 'message' in body ? body.message : error.message;
     const details = typeof body === 'object' && 'fields' in body ? body.fields : undefined;

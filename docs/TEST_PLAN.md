@@ -2,13 +2,30 @@
 
 [Schedule](../PLAN.md) · [Business rules](ARCHITECTURE.md) · [API](API.md)
 
-**Status** — All 22 checks passed with both PGlite and a temporary PostgreSQL 17.12 instance. The browser rehearsal is pending the frontend.
+**Status** — All 24 checks passed with both PGlite and PostgreSQL 17.12. The browser rehearsal is pending the frontend.
 
 - [Database tests](../backend/test/schema.test.cjs) exercise migrations, rollback and constraints.
 - [Authentication tests](../backend/test/auth.test.cjs) cover repeatable seeding, visibility queries, login, expiry, logout, origin checks, rate limits and the manager-only developer directory.
 - [Workflow tests](../backend/test/workflow.test.cjs) exercise the project, task, comment, status, history and dashboard routes using authenticated requests. They also run every status pair for both roles, force a history insert failure and submit two competing updates using the same task version.
+- [OpenAPI tests](../backend/test/openapi.test.cjs) validate the generated document, the UI and its JavaScript bundle, operation summaries, cookie security, filters, schemas and response codes.
+- [Production tests](../backend/test/production.test.cjs) check that documentation is disabled, the readiness probe detects an absent schema and the login cookie is marked Secure.
 
 Run `npm test` from `backend/`. PGlite uses one connection. To exercise competing edits over independent connections, run the same command with `TEST_POSTGRES_URL` set in the shell as described in the [README](../README.md). The workflow suite expects one success, one 409 response and exactly one additional history event.
+
+## Backend review
+
+The review covered request validation, role and resource checks, assignment integrity, transaction boundaries, API documentation and container startup.
+
+| Finding | Change and verification |
+| --- | --- |
+| A malformed JSON body could appear in a parser error message. | The exception filter now returns a generic 400. A regression test submits malformed login JSON and checks the exact response. |
+| A membership change between the project access check and the roster query could return inconsistent data. | Both queries now run in one repeatable-read transaction. The workflow tests cover project visibility, removal and access after reassignment. |
+| The original frontend proxy origin prevented direct writes from Swagger at port 3000. | The local template uses the API origin. Keep the exact origin check enabled and adjust the setting when introducing a frontend proxy. |
+| Invalid environment values could silently select the wrong startup behavior. | Startup checks the environment name, connection URL, origin and production cookie settings. Database credentials stay outside the Docker build context. |
+
+The backend image was built under a temporary Docker engine in WSL. The smoke test ran development and production containers against PostgreSQL in an isolated network namespace. It verified migration, repeat seeding, non-root execution, Docker health, documentation exposure, login, dashboard data, logout and rejection of a revoked cookie. The development and production containers were stopped after the checks. No Docker service was installed permanently.
+
+The full Compose network, host-to-container access, TLS termination, frontend proxy and interactive browser flow still need integration testing. For a multi-instance deployment, review shared login rate limits and expired session cleanup.
 
 ## Repeatable demo and test data
 

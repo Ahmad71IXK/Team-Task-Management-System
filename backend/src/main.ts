@@ -6,6 +6,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { AppModule } from './app.module';
 import { config } from './config/settings';
 import { HttpErrorFilter } from './common/http-error.filter';
+import { setupSwagger } from './openapi/setup';
 
 export async function createApp() {
   const app = await NestFactory.create(AppModule, { abortOnError: false, logger: ['warn', 'error'] });
@@ -17,6 +18,7 @@ export async function createApp() {
   });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
   app.useGlobalFilters(new HttpErrorFilter());
+  if (config.docsEnabled) setupSwagger(app);
   return app;
 }
 

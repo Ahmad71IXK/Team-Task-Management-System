@@ -54,6 +54,9 @@ test('NestJS auth and developer directory', async t => {
   });
 
   await t.test('protected routes, origin and DTO validation', async () => {
+    const malformed = await api.post('/api/auth/login').set('Origin', origin)
+      .type('json').send('{"password": invalid}').expect(400);
+    assert.deepEqual(malformed.body, { code: 'BAD_REQUEST', message: 'Invalid JSON body.' });
     await api.get('/api/auth/me').expect(401);
     await api.get('/api/developers').expect(401);
     await api.post('/api/auth/login').send({}).expect(403);
