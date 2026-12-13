@@ -1,25 +1,18 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
-const { PGlite } = require('@electric-sql/pglite');
-const { PGLiteSocketServer } = require('@electric-sql/pglite-socket');
+const { testDatabase } = require('./test-app.cjs');
 const { DataSource } = require('typeorm');
 const { options } = require('../dist/database/options');
 
 test('initial PostgreSQL schema', async (t) => {
-  const db = await PGlite.create();
-  const server = new PGLiteSocketServer({ db, host: '127.0.0.1', port: 0 });
+  const database = await testDatabase();
   let source;
   t.after(async () => {
     if (source?.isInitialized) await source.destroy();
-    await server.stop();
-    await db.close();
+    await database.close();
   });
-  await server.start();
-  source = new DataSource({
-    ...options, host: '127.0.0.1', port: Number(server.getServerConn().split(':')[1]),
-    username: 'postgres', database: 'postgres', poolSize: 1,
-  });
+  source = new DataSource({ ...options, url: database.url, poolSize: 1 });
   await source.initialize();
   assert.equal((await source.runMigrations()).length, 1);
   assert.equal((await source.runMigrations()).length, 0);
@@ -57,7 +50,9 @@ test('initial PostgreSQL schema', async (t) => {
     const fk = { code: '23503', constraint: 'tasks_assignee_membership_fk' };
     await assert.rejects(tasks.insert({ ...input, projectId: other.id }), fk);
     await assert.rejects(tasks.update(task.id, { projectId: other.id }), fk);
-    await assert.rejects(members.delete(membership), { ...fk, code: '23001' });
+    // PostgreSQL versions differ in the SQLSTATE reported for ON DELETE RESTRICT.
+    await assert.rejects(members.delete(membership), error =>
+      error.constraint === fk.constraint && ['23001', '23503'].includes(error.code));
   });
   await t.test('comments and history are independent rows', async () => {
     const comments = source.getRepository('TaskComment');

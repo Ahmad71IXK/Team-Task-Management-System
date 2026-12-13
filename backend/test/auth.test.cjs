@@ -1,35 +1,14 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { randomUUID, createHash } = require('node:crypto');
-const request = require('supertest');
-const { PGlite } = require('@electric-sql/pglite');
-const { PGLiteSocketServer } = require('@electric-sql/pglite-socket');
-const { DataSource } = require('typeorm');
+const { startTestApp } = require('./test-app.cjs');
 const { seedDemo } = require('../dist/database/seeds/demo');
 const { visibleProjects } = require('../dist/projects/project-access');
 const { visibleTasks } = require('../dist/tasks/task-access');
 
 test('NestJS auth and developer directory', async t => {
-  const db = await PGlite.create();
-  const server = new PGLiteSocketServer({ db, host: '127.0.0.1', port: 0 });
-  let app;
-  t.after(async () => {
-    await app?.close();
-    await server.stop();
-    await db.close();
-  });
-  await server.start();
-  const origin = 'http://localhost:5173';
-  Object.assign(process.env, {
-    NODE_ENV: 'test', APP_ORIGIN: origin, COOKIE_SECURE: 'false', SESSION_TTL_HOURS: '1',
-    DATABASE_URL: 'postgres://postgres@' + server.getServerConn() + '/postgres',
-  });
-  app = await require('../dist/main').createApp();
-  await app.init();
-  const source = app.get(DataSource);
-  await source.runMigrations();
+  const { api, source, origin } = await startTestApp(t);
   const password = randomUUID();
-  const api = request(app.getHttpServer());
   const login = (email, secret = password) => api.post('/api/auth/login')
     .set('Origin', origin).send({ email, password: secret });
 

@@ -2,7 +2,13 @@
 
 [Schedule](../PLAN.md) · [Business rules](ARCHITECTURE.md) · [API](API.md)
 
-**Status** — Run `npm test` from `backend/`. The [database tests](../backend/test/schema.test.cjs) cover migrations, rollback and constraints. The [NestJS tests](../backend/test/auth.test.cjs) cover repeatable seeding, visibility queries, login, expiry, logout, origin checks, rate limits and the manager-only developer directory. Project and task endpoint checks and the browser rehearsal remain planned.
+**Status** — All 22 checks passed with both PGlite and a temporary PostgreSQL 17.12 instance. The browser rehearsal is pending the frontend.
+
+- [Database tests](../backend/test/schema.test.cjs) exercise migrations, rollback and constraints.
+- [Authentication tests](../backend/test/auth.test.cjs) cover repeatable seeding, visibility queries, login, expiry, logout, origin checks, rate limits and the manager-only developer directory.
+- [Workflow tests](../backend/test/workflow.test.cjs) exercise the project, task, comment, status, history and dashboard routes using authenticated requests. They also run every status pair for both roles, force a history insert failure and submit two competing updates using the same task version.
+
+Run `npm test` from `backend/`. PGlite uses one connection. To exercise competing edits over independent connections, run the same command with `TEST_POSTGRES_URL` set in the shell as described in the [README](../README.md). The workflow suite expects one success, one 409 response and exactly one additional history event.
 
 ## Repeatable demo and test data
 
@@ -30,7 +36,7 @@ Ada and Ben share Atlas. This makes T4 a useful check for accidental access thro
 
 ## Automated checks
 
-Use the Node test runner and Supertest with the actual migrations, guards, validation and exception filter. Use separate cookie sessions for each actor. Restore fixtures between scenarios and never reset the developer's database. Verify concurrency separately on standalone PostgreSQL.
+The Node test runner and Supertest exercise the actual migrations, guards, validation and exception filter. Each suite uses a fresh database. The workflow suite starts from the seeded counts, then exercises independent mutations with separate cookie sessions for each actor. The matrix below describes acceptance scenarios. Some tests use equivalent projects and tasks to avoid changing later fixtures.
 
 | ID | Exercise | Expected result |
 | --- | --- | --- |

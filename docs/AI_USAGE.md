@@ -37,6 +37,15 @@ The user selected application startup, demo data and authentication with authori
 
 The NestJS integration tests use Supertest and PGlite. They exercise invalid login, origin and role rejection, expiration, replay after logout, rate limiting and visibility for two developers on one project. The compiled migration and seed commands were also run against an isolated PGlite instance. The second seed reported no changes. Project and task endpoints still need to apply these queries and enforce their write rules.
 
+## Project, task and dashboard implementation
+
+The user selected project management, task management, comments, status rules, activity history and dashboard statistics. Codex implemented these in the existing NestJS modules and added HTTP tests for both roles. The [API reference](API.md) includes an example from assignment to reopening.
+
+- **Access and progress** — Scope tasks to the signed-in developer before counting, sorting or paging. Applying that scope in the project join keeps empty projects visible. Tests compared all three demo dashboards with the seed expectations.
+- **Concurrent writes** — Lock the visible task row, check the version, and save the status and event together. A test intentionally blocked history inserts and verified that the task retained its original status, version and timestamp.
+- **Issue and correction** — The first competing requests on PGlite produced a connection error because its socket accepts only one connection. The same test passed on PostgreSQL. The test harness now limits the PGlite pool to one and uses multiple connections for PostgreSQL.
+- **Verification** — Running `npm test` in `backend/` passed 22 checks under PGlite and again with `TEST_POSTGRES_URL` pointing to an isolated PostgreSQL 17.12 server. Competing edits returned 200 and 409 with one recorded change. Human review and the browser rehearsal remain pending.
+
 ## Suggested prompts for later work
 
 These examples have not been executed. Use one feature at a time and adapt each prompt to the actual code.

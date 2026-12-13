@@ -22,6 +22,7 @@ function settings() {
   }
   return {
     url, origin, secure: secure === 'true', port: integer('PORT', 3000, 65535),
+    poolSize: integer('DB_POOL_SIZE', 10, 100),
     ttl: integer('SESSION_TTL_HOURS', 12, 720) * 3600000,
   };
 }

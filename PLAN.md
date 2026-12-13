@@ -4,7 +4,7 @@
 
 **Target** — Deliver a working local application, a reproducible Docker Compose setup, automated tests, a readable Git history and a README that a reviewer can follow from a clean checkout.
 
-The schedule assumes one developer and two eight-hour days. Times are estimates. The migration, entities, NestJS initialization, demo seeding, session authentication and role guard are implemented. Tests cover the developer directory and project and task visibility queries with PGlite. Feature endpoints and deployment verification remain open.
+The schedule assumes one developer and two eight-hour days. Times are estimates. The NestJS API, database migration and demo seed are implemented. Tests cover role permissions, project membership, task updates, comments, history, listing and dashboard queries on PGlite and PostgreSQL. Swagger, frontend development, Docker Compose and the final delivery rehearsal remain open.
 
 ## Day 1 — Prove the business rules through the API
 

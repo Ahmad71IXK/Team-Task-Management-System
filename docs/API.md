@@ -1,8 +1,8 @@
-# REST API plan
+# REST API reference
 
 [Architecture and permissions](ARCHITECTURE.md) · [Frontend](FRONTEND.md) · [Acceptance checks](TEST_PLAN.md)
 
-All paths below are relative to `/api`. Use JSON, UUIDs and ISO 8601 timestamps with an explicit offset. The proposed Swagger UI at `/api/docs` should describe the cookie scheme, DTOs, enums, allowed query values, response examples and errors.
+All paths below are relative to `/api`. Send JSON, UUIDs and ISO 8601 timestamps with an explicit offset. Keep the login cookie for subsequent requests. Send the configured `Origin` header on every write, including login and logout. Swagger UI is still planned.
 
 ## Session and projects
 
@@ -19,7 +19,9 @@ All paths below are relative to `/api`. Use JSON, UUIDs and ISO 8601 timestamps 
 | `PUT /projects/{id}/members/{developerId}` | Manager | Add a developer using the two IDs in the path. Repeating the same request leaves one membership, 204. |
 | `DELETE /projects/{id}/members/{developerId}` | Manager | Remove membership, 204. Return 409 if any tasks still reference it. |
 
-A project reader is a manager or a developer who belongs to that project. Return only `id` and `name` for each member. Only Developer accounts can join a project. Use `GET /tasks?projectId=...` for a project's tasks.
+A project reader is a manager or a developer who belongs to that project. Project details include a `members` array with each developer's `id` and `name`. Only Developer accounts can join a project. Use `GET /tasks?projectId=...` for a project's tasks.
+
+Project summaries include `totalTasks`, `completed`, `pending`, `inProgress`, `overdue` and `completionPercentage`. An empty visible task set yields 0%. Pending means To Do. Overdue counts unfinished tasks whose deadline has passed. Developers see only their own numbers, even when another member of the same project has tasks.
 
 ## Tasks and dashboard
 
@@ -35,7 +37,29 @@ A project reader is a manager or a developer who belongs to that project. Return
 | `GET /tasks/{id}/history` | Task reader | Return `fromStatus`, `toStatus`, `actor`, `changedAt` and `taskVersion` per change, newest version first, 200. |
 | `GET /dashboard` | Signed in | Return `totalProjects`, `totalTasks`, `completed`, `pending`, `inProgress`, `overdue` and a `projects` array with visible progress, 200. |
 
-A task reader is a manager or the current assignee. Check access even when loading comments or history directly. Reserve status writes for the dedicated endpoint. Reject attempts to set a status during creation or a general edit.
+A task reader is a manager or the current assignee. The same visibility rule applies to comments and history. The general edit endpoint rejects `status` and `projectId`. The server sets the initial status, author, timestamps and version.
+
+### Example workflow
+
+1. Sign in as the demo manager and find Atlas in `GET /projects`. Use `GET /projects/{id}` to choose a member. This example uses the seeded Atlas and Ada IDs.
+2. Send the following body to `POST /tasks` and keep the returned `id` and `version`.
+
+```json
+{
+  "projectId": "00000000-0000-4000-8000-000000000011",
+  "assigneeId": "00000000-0000-4000-8000-000000000002",
+  "title": "Review navigation",
+  "description": "Check keyboard access to the project list.",
+  "priority": "HIGH",
+  "deadline": "2027-01-15T16:00:00+02:00"
+}
+```
+
+3. As Ada, send `{"status":"IN_PROGRESS","version":1}` to `PATCH /tasks/{id}/status`. The response has version 2. Post `{"body":"Keyboard navigation verified."}` to `/tasks/{id}/comments`. The comment leaves the version unchanged.
+4. Send `{"status":"DONE","version":2}` to the same status endpoint. Only a manager can reopen the completed task by sending `{"status":"IN_PROGRESS","version":3}`.
+5. Inspect `GET /tasks/{id}/history` for three events, newest first. Each contains both states, the actor's ID and name, a timestamp and the resulting task version.
+
+Always use the last version read from the server. If an edit conflicts with a newer version, reload the task and review the current values before retrying. An invalid transition or a stale write returns 409 and adds no history.
 
 ### Task list contract
 
@@ -60,7 +84,7 @@ GET /api/tasks?status=IN_PROGRESS&overdue=true&sortBy=deadline&order=asc&page=1&
 
 ### Validation and errors
 
-Reject unknown fields and malformed IDs. Trim text fields and reject whitespace-only required values. Proposed limits are 120 characters for project names, 160 for task titles, 5,000 for descriptions and 2,000 for comments. Leave passwords untouched. Require a positive integer version for task edits. Past deadlines are valid for overdue work.
+Request DTOs reject unknown fields and malformed IDs. Required text values cannot be blank. Limits are 120 characters for project names, 160 for task titles, 5,000 for descriptions and 2,000 for comments. Passwords are left untouched. Task edits require a positive integer version. Past deadlines are valid for overdue work.
 
 | HTTP status | Use |
 | --- | --- |

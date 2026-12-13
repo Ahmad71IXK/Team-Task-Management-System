@@ -1,6 +1,6 @@
 # Team Task Management System
 
-**Backend progress** — NestJS now serves session authentication and a manager-only developer directory. The PostgreSQL migration, demo seed and authorization queries are implemented. Project, task and dashboard endpoints, the frontend and Docker setup remain planned.
+**Backend progress** — NestJS now serves authentication, developer selection, project membership, task management, comments, status history and dashboard statistics. See the [REST API reference](docs/API.md) for the request formats. Swagger, the React interface and Docker Compose remain planned.
 
 ## Install and test
 
@@ -12,7 +12,7 @@ npm ci
 npm test
 ```
 
-The tests compile TypeScript and run the database and NestJS HTTP checks against isolated PGlite databases. They do not use your configured database.
+The tests compile TypeScript and use isolated PGlite databases by default. To exercise concurrent transactions on PostgreSQL, set `TEST_POSTGRES_URL` in the shell before running `npm test`. Use a dedicated test server and a role allowed to create databases. Each suite creates a uniquely named test database, runs migrations and drops only its own database on completion. The tests do not use the application's `DATABASE_URL`.
 
 ## Start the API
 
@@ -35,6 +35,11 @@ The default API base URL is `http://localhost:3000/api`. Set the request `Origin
 | `GET /api/auth/me` | Returns the current user or 401 for an invalid session. |
 | `GET /api/developers` | Managers receive developer IDs and names. Developers receive 403. |
 | `POST /api/auth/logout` | Revokes the session, clears the cookie and returns 204. |
+| `/api/projects` | List and inspect visible projects. Managers can create, edit and manage developer membership. |
+| `/api/tasks` | Search, filter and page through visible tasks. Managers create, edit and assign work. |
+| `/api/tasks/{id}/status` | Change status with the current task version. Only managers can reopen a completed task. |
+| `/api/tasks/{id}/comments` and `/api/tasks/{id}/history` | Read and post comments, and inspect the status timeline. |
+| `GET /api/dashboard` | Get counts and project completion percentages for the signed-in user. |
 
 Sessions default to 12 hours. Use `COOKIE_SECURE=false` only for local HTTP. Production requires `COOKIE_SECURE=true` and an HTTPS application origin. Keep `.env` out of version control.
 
@@ -50,7 +55,7 @@ Sessions default to 12 hours. Use `COOKIE_SECURE=false` only for local HTTP. Pro
 | [Test and delivery plan](docs/TEST_PLAN.md) | Seed scenarios, automated checks, manual demo and release checklist |
 | [AI usage log](docs/AI_USAGE.md) | Planning prompts, decisions and how to record implementation reviews |
 
-## Proposed stack
+## Stack
 
 Use React with Vite and TypeScript in `frontend/`, NestJS with TypeORM in `backend/`, and PostgreSQL. Run the three services with Docker Compose. Keep them in one Git repository so each feature can include its API, UI and tests.
 

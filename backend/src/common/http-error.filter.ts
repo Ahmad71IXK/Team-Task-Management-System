@@ -14,8 +14,10 @@ export class HttpErrorFilter implements ExceptionFilter {
     const status = error.getStatus();
     const body = error.getResponse();
     const message = typeof body === 'object' && 'message' in body ? body.message : error.message;
+    const details = typeof body === 'object' && 'fields' in body ? body.fields : undefined;
+    const code = typeof body === 'object' && 'code' in body ? body.code : HttpStatus[status];
     response.status(status).json({
-      code: HttpStatus[status], message: Array.isArray(message) ? message.join(' ') : message,
+      code, message: Array.isArray(message) ? message.join(' ') : message, fields: details,
     });
   }
 }
