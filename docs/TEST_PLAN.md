@@ -1,0 +1,73 @@
+# Test and delivery plan
+
+[Schedule](../PLAN.md) · [Business rules](ARCHITECTURE.md) · [API](API.md)
+
+**Status** — The [database tests](../backend/test/schema.test.cjs) cover migrations, rollback, membership constraints, defaults, joins, comments and history using PGlite. Run them with `npm test` from `backend/`. The HTTP scenarios and browser rehearsal below remain planned.
+
+## Repeatable demo and test data
+
+Create one manager and two developers, Ada and Ben. Supply the demo password through local configuration. Use a fixed clock for automated tests and deadlines relative to the initial seed time for the demo. Assign stable IDs and include real transition records for seeded tasks already in progress or done.
+
+| Project | Members | Task | Assignee | Priority | Status | Deadline relative to seed |
+| --- | --- | --- | --- | --- | --- | --- |
+| Atlas | Ada, Ben | T1 Draft release notes | Ada | High | To Do | −1 day |
+| Atlas | Ada, Ben | T2 Review access form | Ada | Medium | In Progress | +2 days |
+| Atlas | Ada, Ben | T3 Publish guide | Ada | Low | Done | −2 days |
+| Atlas | Ada, Ben | T4 Test access form | Ben | High | To Do | +1 day |
+| Beacon | Ben | T5 Review invoices | Ben | Medium | In Progress | −3 days |
+| Beacon | Ben | T6 Export invoices | Ben | Low | Done | +4 days |
+| Cedar | Ada | No tasks | — | — | — | — |
+
+### Expected results before mutations
+
+| Viewer | Projects | Tasks | Pending | In progress | Completed | Overdue | Atlas | Beacon | Cedar |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Manager | 3 | 6 | 2 | 2 | 2 | 2 | 25% | 50% | 0% |
+| Ada | 2 | 3 | 1 | 1 | 1 | 1 | 33% | Hidden | 0% |
+| Ben | 2 | 3 | 1 | 1 | 1 | 1 | 0% | 50% | Hidden |
+
+Ada and Ben share Atlas. This makes T4 a useful check for accidental access through project membership. T3 tests that a completed task past its deadline is excluded from overdue counts.
+
+## Automated checks
+
+Use Jest for the transition matrix and deadline calculations. Run NestJS HTTP integration tests with Supertest against a dedicated PostgreSQL test database using the actual migrations, guards, validation and exception filter. Use separate cookie sessions for each actor. Restore fixtures between scenarios and never reset the developer's database.
+
+| ID | Exercise | Expected result |
+| --- | --- | --- |
+| A1 | Login with correct and incorrect credentials. Read `/auth/me`, log out and replay the old cookie. | Valid login returns the correct identity. Wrong credentials, expired sessions and revoked cookies return 401. No password hash is exposed. |
+| A2 | Call protected routes anonymously, then try manager operations as Ada. | Anonymous requests return 401. Project edits, membership changes, task creation, assignment and metadata edits as Ada return 403. |
+| A3 | Open Beacon as Ada. Request T4 details, comments and history, then attempt to comment and change its status. | Each request returns 404. No task, comment or history data changes. |
+| A4 | Search for “access form” as Ada, request Ben's assignee filter and inspect pagination totals. | The search finds T2 only. Filtering by Ben yields zero results. No hidden task contributes to totals. |
+| A5 | Send a write from an unapproved origin. Inspect session cookie attributes and test the login attempt limit. | Origin rejected with 403. Cookie matches environment settings. Excess attempts receive 429. |
+| P1 | Add Ben to Cedar twice. Try to add the manager as a developer. | Ben appears once in the member list. Adding the manager returns 422. |
+| P2 | Create a Beacon task for Ada, assign a task to the manager, then try to reassign T5 to Ada. | Each fails with 422. T5 stays assigned to Ben. |
+| P3 | Remove Ada from Atlas, then reassign all her Atlas tasks to Ben and retry removal. | Initial removal returns 409. Subsequent removal succeeds. Ada loses Atlas access. |
+| P4 | In isolated database tests, insert a Beacon task for Ada directly, then separately attempt to delete Ben's Beacon membership. | PostgreSQL rejects both writes through the composite foreign key, independently of API checks. |
+| S1 | Create an assigned task. Attempt to supply a status on create or general edit. | New tasks start in To Do with version 1 and no transition events. Unexpected status fields return 400. |
+| S2 | Exercise every current/requested status pair for each role, including unchanged states. | Match the [transition table](ARCHITECTURE.md). Direct To Do → Done fails for both roles. Rejections produce no history. |
+| S3 | Ada starts and completes T1, tries to reopen it, then the manager reopens it. | Ada's reopen returns 403. Exactly three events preserve old and new status, actor, timestamp and version in order. |
+| S4 | Submit two simultaneous valid changes with the same task version. Simulate history insert failure in a separate test. | One change succeeds and the stale one returns 409. A failed history insert rolls back both status and version. |
+| S5 | Ada comments and the manager reassigns the task. Ada tries another comment. | First comment retains its author and time. Later access is denied. Comments and assignment changes create no status events. |
+| L1 | Combine project, priority and status filters. Sort by deadline and priority. Page through equal sort values. | Correct filtered totals, priority order, stable pages and no duplicates. Out-of-range pages are empty. |
+| D1 | Compare every role against the table above. Check deadlines before, exactly at and after the test clock. | Counts and percentages match. Exactly due is not overdue. Reopening a late task makes it overdue again. |
+| V1 | Send whitespace titles, invalid IDs, invalid priority, bad timestamps, injected actor fields, unknown sort columns and excessive page sizes. | 400 with a useful error. No partial writes, stack traces, SQL or secrets. |
+
+## Browser rehearsal
+
+Use a fresh seed. Run the main flow at desktop width and repeat the essential actions at a narrow mobile width.
+
+1. Sign in as the manager. Check the initial dashboard, create a project, edit its name, add Ada as a developer and assign her a new task. Confirm Ben is absent from the assignee list.
+2. Sign in as Ada. Find the task using search and filters. Confirm no manager controls appear. Start it, add a comment and complete it. Verify two status entries and 100% project progress.
+3. Sign in as Ben. Confirm the new project and task are absent. Open the copied task link directly and confirm the unavailable state.
+4. Return as the manager. Verify the comment and both history entries. Reopen the task and confirm a third entry, 0% completion and the updated dashboard.
+5. Check keyboard navigation, empty results, slow loading, a failed save, session expiry and logout followed by the browser Back button.
+
+## Delivery checklist
+
+- [ ] From a clean checkout, create the local environment file using `.env.example` and supply local values. Confirm no credentials are committed.
+- [ ] Run the planned `docker compose up --build` workflow in a fresh Compose project. Confirm all three services start, migrations succeed and optional demo seeding works.
+- [ ] Check login, Swagger, a browser deep link and persistence after restart. Running the seed twice must leave counts unchanged.
+- [ ] Run linting, type checks, production builds, automated tests and the browser rehearsal. Record the actual commands, results and remaining issues.
+- [ ] Review the Git history and diff for accidental files, authorization gaps, unhandled errors and missing tests.
+- [ ] Update the [README](../README.md) with verified commands, environment variables, demo access, URLs, migrations, test isolation and safe shutdown instructions.
+- [ ] Complete the [AI log](AI_USAGE.md). Be ready to explain the membership constraint, transaction, role scopes and one issue found during verification.

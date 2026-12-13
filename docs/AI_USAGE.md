@@ -1,0 +1,55 @@
+# AI usage log
+
+[Plan](../PLAN.md) · [Design decisions](ARCHITECTURE.md) · [Verification](TEST_PLAN.md)
+
+## Planning session
+
+**Tool** — OpenAI Codex
+
+**Request summary** — Turn the supplied Team Task Management System assessment into a two-working-day plan and create Markdown files only. Personal details from the forwarded email have been left out.
+
+**Work performed** — Inspected the existing workspace, divided the assessment into milestones, proposed an application design and mapped business rules to acceptance checks. A second Codex review examined ambiguous permissions, status transitions and assignment constraints.
+
+| Planning decision | Reason | Verification still needed |
+| --- | --- | --- |
+| React with Vite, NestJS and PostgreSQL | One TypeScript application stack and one database fit the time budget. | Build both apps and rehearse Compose startup. |
+| Developers change status and add comments on assigned tasks | The brief allows updates but reserves assignment for managers. This choice limits changes to other task fields. | Review the interpretation and run A2–A4. |
+| Developer progress uses assigned tasks only | Project-wide totals could reveal work outside the developer's scope. | Compare all three dashboard views in D1. |
+| Composite membership constraint and transactional history | A membership change or failed history insert could otherwise leave inconsistent data. | Run P2–P3 and S3–S4 against PostgreSQL. |
+
+**Open issue** — Docker was not found on the inspected shell's PATH. Check Docker Compose availability at the first implementation checkpoint.
+
+**Planning scope** — The initial planning session produced documentation only.
+
+## Scope review
+
+The follow-up review limited the plan to the assessment. Codex removed out-of-scope fields and workflows from the schema, API, interface and tests. The [database design](DATABASE.md) keeps the composite membership constraint to enforce valid task assignments. Check P4 verifies this directly in PostgreSQL during implementation.
+
+## Schema implementation
+
+The user asked Codex to create the database schema and entities using the accepted NestJS feature hierarchy and normalization rules. Codex implemented seven TypeORM entities, PostgreSQL enums, a reversible migration and tests. The membership key prevents a task from referencing a developer outside its project.
+
+The first test expected SQLSTATE `23503` for both an invalid assignment and a restricted deletion. PGlite reported `23001` for the deletion. The corrected test checks each code and the specific constraint. An npm audit also prompted a TypeORM upgrade and a switch to its public `DataSourceOptions` type. The backend build and database tests passed via `npm test`. A standalone PostgreSQL run and human review remain open.
+
+## Suggested prompts for later work
+
+These examples have not been executed. Use one feature at a time and adapt each prompt to the actual code.
+
+1. **Schema** — “Read the architecture and seed plan. Implement the initial migration and demo seed. Explain how the database prevents assigning a task to a nonmember. Test repeat seeding and blocked membership removal.”
+2. **Authorization** — “Implement session handling and scoped task queries. Use two developers on the same project. Show integration tests for direct task URLs, comments, history, search results and totals.”
+3. **Status history** — “Implement the transition table in one service. Test manager reopening, invalid transitions, concurrent requests using one version and rollback if history insertion fails.”
+4. **Frontend** — “Connect the task detail screen to the documented API. Handle stale versions, failed comments and unauthorized access. Check session changes and narrow screens.”
+5. **Review** — “Compare the current diff with each business rule. Identify concrete failures with file references and missing tests. Separate confirmed bugs from unverified concerns.”
+
+## Record during implementation
+
+For each significant AI-assisted change, copy this entry and fill it with evidence. Remove credentials, private correspondence and personal information from prompts and output.
+
+- **Feature and commit** —
+- **Tool and significant prompt** —
+- **Generated change** —
+- **Human review and decision** —
+- **Issue observed and reproduction** —
+- **Correction and reason** —
+- **Verification command and actual result** —
+- **Remaining limitations** —
