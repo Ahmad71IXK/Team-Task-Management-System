@@ -2,9 +2,19 @@
 
 [Plan](../PLAN.md) · [API](API.md) · [Tests](TEST_PLAN.md)
 
-## Proposed design
+## Layered architecture
 
-Use one NestJS application with feature modules for authentication, projects, tasks and the dashboard. A single PostgreSQL database keeps membership, assignment and history changes in the same transaction. React and NestJS share TypeScript vocabulary through the documented API.
+The system has three tiers. React handles presentation, NestJS runs the application logic and PostgreSQL stores the data. The backend is a modular monolith deployed as one application. The auth, users, projects, tasks and dashboard modules organize code by feature. Each feature uses the following layers as needed.
+
+| Backend layer | Responsibility |
+| --- | --- |
+| HTTP | Guards check identity and roles. Validation pipes check DTOs. Controllers call services and return HTTP responses. |
+| Business logic | Services enforce resource permissions and workflow rules and manage transactions. |
+| Data access | TypeORM repositories and reusable queries load and persist entities. Apply the service's visibility rules before filtering, counting or paging. |
+
+For example, a task status request goes from the controller to the task service. The service checks the current assignment and transition, then uses repositories within one transaction to update the task and insert its history event. Controllers never query the database directly.
+
+## Deployment
 
 ```mermaid
 flowchart LR
@@ -14,7 +24,6 @@ flowchart LR
 ```
 
 - **Frontend** — React Router handles navigation. TanStack Query owns server data. Keep filters in the URL and form drafts in local state.
-- **Backend** — Controllers validate request shapes and select the HTTP response. Guards establish identity and roles. Services enforce business rules and own transactions. Reusable query functions apply visibility before filtering, aggregating or paging.
 - **Development and delivery** — Vite proxies `/api` locally. In Compose the web container serves the built app, proxies `/api` and falls back to the SPA for browser routes. Start the API after database readiness and successful migrations. Enable demo seeding explicitly.
 - **Configuration** — Plan for `DATABASE_URL`, `APP_ORIGIN`, `SESSION_TTL_HOURS`, `COOKIE_SECURE`, `SEED_DEMO` and `DEMO_PASSWORD`. Compose also needs database initialization settings. Validate required settings at startup. Keep secrets out of Git, logs, frontend bundles and example values.
 
