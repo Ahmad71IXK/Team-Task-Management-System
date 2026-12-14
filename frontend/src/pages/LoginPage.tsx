@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
 import { ArrowRight, Eye, EyeOff } from 'lucide-react'
 import { type User } from '../types/domain'
@@ -11,15 +10,9 @@ import { LoginArt } from '../components/auth/LoginArt'
 
 export function LoginPage() {
   const [visible, show] = useState(false)
-  const location = useLocation()
-  const navigate = useNavigate()
   const login = useMutation({
     mutationFn: (data: FormData) => request<User>('/auth/login', 'POST', Object.fromEntries(data)),
-    onSuccess: user => {
-      setSession(user)
-      const from = location.state?.from
-      navigate(typeof from === 'string' && /^\/(dashboard|projects|tasks)(\/|\?|$)/.test(from) ? from : '/dashboard', { replace: true })
-    },
+    onSuccess: user => setSession(user),
   })
   return <main className="login">
     <section className="sign-in">

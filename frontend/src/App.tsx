@@ -24,5 +24,11 @@ export function App() {
   if (!session.data) {
     return loc.pathname === '/login' ? <LoginPage/> : <Navigate to="/login" state={{ from: loc.pathname + loc.search }} replace/>
   }
+  if (loc.pathname === '/login') {
+    const from = loc.state?.from
+    const destination = typeof from === 'string' && /^\/(dashboard|projects|tasks)(\/|\?|$)/.test(from)
+      ? from : '/dashboard'
+    return <Navigate to={destination} replace/>
+  }
   return <UserContext.Provider value={session.data}><Workspace key={session.data.id}/></UserContext.Provider>
 }
