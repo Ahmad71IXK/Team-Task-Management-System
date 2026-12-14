@@ -1,8 +1,65 @@
 # Team Task Management System
 
-Relay is a team task manager built with React, TypeScript, NestJS and PostgreSQL. Managers organize projects and assign work. Developers update their tasks, add comments and track changes. The [React workspace](#run-the-react-workspace) and REST API run locally. The [backend Dockerfile](backend/Dockerfile) is available. Full Docker Compose deployment is pending.
+Relay is a team task manager built with React, TypeScript, NestJS and PostgreSQL. Managers organize projects and assign work. Developers update their tasks, add comments and track changes. The [React workspace](#run-the-react-workspace), NestJS REST API and PostgreSQL database run together with [Docker Compose](compose.yaml).
 
-## Install and test
+## Start with Docker Compose
+
+Install Docker Engine with the Compose v2 plugin or Docker Desktop. Run the commands below from the repository root in the terminal that has Docker access. With Docker installed inside WSL, use that Ubuntu terminal.
+
+1. Create the root `.env`. If Node.js is installed, run `node scripts/init-env.mjs`. This generates two random passwords and preserves an existing file. Otherwise copy [.env.example](.env.example) to `.env` and set `POSTGRES_PASSWORD` to a long random hexadecimal string and `DEMO_PASSWORD` to a unique 12–128 character password.
+2. Start the services and wait for readiness.
+
+```sh
+docker compose up --build -d --wait
+docker compose ps -a
+```
+
+3. Open [Relay](http://localhost:8080). Use the root `.env` value of `DEMO_PASSWORD` for the demo accounts. The separate `frontend/.env` and `backend/.env` files are only needed for the development workflow below.
+
+| Email | Role | Initial view |
+| --- | --- | --- |
+| `manager@example.test` | Manager | All three projects and six tasks |
+| `ada@example.test` | Developer | Atlas and Cedar, with three personal tasks |
+| `ben@example.test` | Developer | Atlas and Beacon, with three personal tasks |
+
+Use [Swagger](http://localhost:8080/api/docs), the [OpenAPI document](http://localhost:8080/api/docs/openapi.json) or [API readiness](http://localhost:8080/api/health) through the same origin. Use `localhost` for browser requests because the API checks the exact origin on writes. To change the port, set `WEB_PORT` in the root file and repeat the startup command.
+
+### How startup works
+
+- PostgreSQL 17 stores its data in the Compose volume `postgres-data`. PostgreSQL and the API stay on the private Compose network.
+- The one-off `migrate` service uses the built API image to run TypeORM migrations after PostgreSQL is ready. An exit code of 0 is expected. A nonempty `DEMO_PASSWORD` also enables the repeatable demo seed. An empty value skips it. A new, unseeded database has no users.
+- NestJS starts after the job succeeds. Nginx serves the compiled React application, supports direct links and forwards `/api` to the healthy API. The web port is published on loopback only.
+- Changing a password in the environment file does not reset an existing PostgreSQL role or a seeded user. Keep the original values for an existing volume. The database password goes into the connection URL, so use only hexadecimal characters.
+- This is a local HTTP setup. NestJS runs in development mode for Swagger. For a public deployment use HTTPS, set the matching origin, enable secure cookies and production mode, and keep demo seeding and the inspector disabled.
+
+To inspect the NestJS modules locally, start with the optional override and connect [NestJS Devtools](https://devtools.nestjs.com) to port `8000`.
+
+```sh
+docker compose -f compose.yaml -f compose.devtools.yaml up --build -d --wait
+```
+
+On Windows with Docker Engine installed inside Ubuntu, run Compose in the Ubuntu terminal and keep that WSL session open. If the WSL distribution stops when the last command finishes, run `docker compose wait web` after startup and leave it running until shutdown. Alternatively, from the repository root in PowerShell, these commands start the local inspector configuration and keep the WSL session attached to the web container.
+
+```powershell
+wsl.exe -d Ubuntu-24.04 -u root -- docker compose -f compose.yaml -f compose.devtools.yaml up -d --wait
+wsl.exe -d Ubuntu-24.04 -u root -- docker compose wait web
+```
+
+Use the distribution name shown by `wsl.exe --list`. This example assumes Docker was installed inside Ubuntu and requires elevated access there. Docker Desktop users can run the standard Compose commands directly.
+
+### Logs, restart and shutdown
+
+```sh
+docker compose logs --tail=40 migrate web
+docker compose restart
+docker compose down
+```
+
+Use `docker compose up -d --wait` to start again. The named database volume survives normal shutdown. Avoid the volume removal flag unless you intend to erase the data. Rebuild after changing source code. If startup fails, check the migration output and available ports first. Keep logs, the root `.env` and the inspector token private.
+
+## Develop without Docker
+
+### Install and test
 
 Use Node.js 24.11+ on the 24.x line. From the repository root run these commands.
 
@@ -14,7 +71,7 @@ npm test
 
 The tests compile TypeScript and use isolated PGlite databases by default. To exercise concurrent transactions on PostgreSQL, set `TEST_POSTGRES_URL` in the shell before running `npm test`. Use a dedicated test server and a role allowed to create databases. Each suite creates a uniquely named test database, runs migrations and drops only its own database on completion. The tests do not use the application's `DATABASE_URL`.
 
-## Start the API
+### Start the API
 
 To initialize an empty development database on PostgreSQL 16 or later, copy `backend/.env.example` to `backend/.env` and set `DATABASE_URL` to its PostgreSQL connection URL. For React, set `APP_ORIGIN=http://localhost:5173` in that file. From `backend/` run `npm run migration:run`. The initial rollback via `npm run migration:revert` drops all seven application tables and their data. Use it only on a disposable database.
 
@@ -29,7 +86,7 @@ The seed creates `manager@example.test`, `ada@example.test` and `ben@example.tes
 
 ## Run the React workspace
 
-Set `APP_ORIGIN=http://localhost:5173` in `backend/.env` **before starting NestJS**. If the API is already running, restart it after editing the file. Copy `frontend/.env.example` to `frontend/.env` for the local Vite proxy. Keep database credentials and demo passwords in the ignored backend file only.
+Set `APP_ORIGIN=http://localhost:5173` in `backend/.env` **before starting NestJS**. If the API is already running, restart it after editing the file. Copy `frontend/.env.example` to `frontend/.env` for the local Vite proxy. Keep local credentials in the ignored backend file and out of the frontend bundle.
 
 From the repository root, start the frontend in a separate terminal.
 
@@ -128,4 +185,4 @@ Managers create and update projects, add developers and assign tasks. Developers
 
 ## Verification
 
-See the [backend review and test results](docs/TEST_PLAN.md#backend-review) for the checks performed and the remaining integration work.
+See the [test results and delivery checklist](docs/TEST_PLAN.md) for the backend, React and Compose checks.

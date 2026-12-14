@@ -17,7 +17,7 @@
 | Developer progress uses assigned tasks only | Project-wide totals could reveal work outside the developer's scope. | Compare all three dashboard views in D1. |
 | Composite membership constraint and transactional history | A membership change or failed history insert could otherwise leave inconsistent data. | Run P2–P3 and S3–S4 against PostgreSQL. |
 
-**Environment** — Docker was absent from the local PATH. The backend image was later tested with a temporary Docker engine in WSL. The full Docker Compose rehearsal remains open.
+**Environment** — Docker was absent from the local PATH. The backend image was later tested with a temporary Docker engine in WSL. The final Compose run used Docker Engine inside Ubuntu on WSL.
 
 **Planning scope** — The initial planning session produced documentation only.
 
@@ -29,7 +29,7 @@ The follow-up review limited the plan to the assessment. Codex removed out-of-sc
 
 The user asked Codex to create the database schema and entities using the accepted NestJS feature hierarchy and normalization rules. Codex implemented seven TypeORM entities, PostgreSQL enums, a reversible migration and tests. The membership key prevents a task from referencing a developer outside its project.
 
-The first test expected SQLSTATE `23503` for both an invalid assignment and a restricted deletion. PGlite reported `23001` for the deletion. The corrected test checks each code and the specific constraint. An npm audit also prompted a TypeORM upgrade and a switch to its public `DataSourceOptions` type. The backend build and database tests passed via `npm test`. A standalone PostgreSQL run and human review remain open.
+The first test expected SQLSTATE `23503` for both an invalid assignment and a restricted deletion. PGlite reported `23001` for the deletion. The corrected test checks each code and the specific constraint. An npm audit also prompted a TypeORM upgrade and a switch to its public `DataSourceOptions` type. The backend build and database tests passed via `npm test`. Later integration tests exercised PostgreSQL 17.12.
 
 ## NestJS initialization, seed and authorization
 
@@ -44,7 +44,7 @@ The user selected project management, task management, comments, status rules, a
 - **Access and progress** — Scope tasks to the signed-in developer before counting, sorting or paging. Applying that scope in the project join keeps empty projects visible. Tests compared all three demo dashboards with the seed expectations.
 - **Concurrent writes** — Lock the visible task row, check the version, and save the status and event together. A test intentionally blocked history inserts and verified that the task retained its original status, version and timestamp.
 - **Issue and correction** — The first competing requests on PGlite produced a connection error because its socket accepts only one connection. The same test passed on PostgreSQL. The test harness now limits the PGlite pool to one and uses multiple connections for PostgreSQL.
-- **Verification** — Running `npm test` in `backend/` passed 22 checks under PGlite and again with `TEST_POSTGRES_URL` pointing to an isolated PostgreSQL 17.12 server. Competing edits returned 200 and 409 with one recorded change. Human review and the browser rehearsal remain pending.
+- **Verification** — Running `npm test` in `backend/` passed 22 checks under PGlite and again with `TEST_POSTGRES_URL` pointing to an isolated PostgreSQL 17.12 server. Competing edits returned 200 and 409 with one recorded change. The later browser rehearsal covered the same roles through the React interface.
 
 ## OpenAPI, backend review and Docker
 
@@ -52,17 +52,7 @@ The user selected Swagger documentation, a backend code review and the backend D
 
 The review reproduced a JSON parser error that included request text. The exception filter now returns a fixed message, covered by an HTTP test. The project detail query now checks access and reads membership in the same database snapshot. The local development origin was changed to support signing in directly through Swagger.
 
-The generated OpenAPI document passed schema validation. All 24 checks passed under PGlite and again with PostgreSQL 17.12. See the [backend review](TEST_PLAN.md#backend-review) for the container checks and remaining limitations. The developer still needs to review the changes and rehearse the browser workflow.
-
-## Suggested prompts for later work
-
-These examples have not been executed. Use one feature at a time and adapt each prompt to the actual code.
-
-1. **Schema** — “Read the architecture and seed plan. Implement the initial migration and demo seed. Explain how the database prevents assigning a task to a nonmember. Test repeat seeding and blocked membership removal.”
-2. **Authorization** — “Implement session handling and scoped task queries. Use two developers on the same project. Show integration tests for direct task URLs, comments, history, search results and totals.”
-3. **Status history** — “Implement the transition table in one service. Test manager reopening, invalid transitions, concurrent requests using one version and rollback if history insertion fails.”
-4. **Frontend** — “Connect the task detail screen to the documented API. Handle stale versions, failed comments and unauthorized access. Check session changes and narrow screens.”
-5. **Review** — “Compare the current diff with each business rule. Identify concrete failures with file references and missing tests. Separate confirmed bugs from unverified concerns.”
+The generated OpenAPI document passed schema validation. All 24 checks passed under PGlite and again with PostgreSQL 17.12. See the [backend review](TEST_PLAN.md#backend-review) for the container checks and remaining limitations. The Compose rehearsal below also covered the browser workflow.
 
 ## React, API integration and NestJS Devtools
 
@@ -74,15 +64,18 @@ These examples have not been executed. Use one feature at a time and adapt each 
 
 **Verification** — The frontend production build and the five Playwright tests in `3da70af` passed in Edge. A separate local check loaded the seeded PostgreSQL dashboard, verified desktop and mobile layouts, and read the NestJS inspector graph. The hosted Devtools interface requires a separate browser connection.
 
-## Record during implementation
+## Compose delivery and final review
 
-For each significant AI-assisted change, copy this entry and fill it with evidence. Remove credentials, private correspondence and personal information from prompts and output.
+**Prompt summary** — Finish the local Docker deployment, preserve the existing data and complete the assessment checks. Keep the work on the development branch with a separate commit for each verified phase.
 
-- **Feature and commit** —
-- **Tool and significant prompt** —
-- **Generated change** —
-- **Human review and decision** —
-- **Issue observed and reproduction** —
-- **Correction and reason** —
-- **Verification command and actual result** —
-- **Remaining limitations** —
+**Design decisions** — Codex configured a single public web port, a private API, PostgreSQL on a named volume and a short-lived migration service. A nonempty demo password enables seeding. A separate override enables NestJS Devtools only when requested. The environment generator uses random values and preserves an existing file.
+
+**Issues found and corrected**
+
+- Resource queries previously used only the path as the cache key. A refreshed session could retain another account's fresh list. Commit `4de6e24` scopes those keys to the user. Playwright verifies a manager-to-developer change without an explicit logout in the same tab.
+- The login limiter saw a shared proxy address. Commit `81d4516` allows one explicitly trusted proxy hop on the private API. Nginx overwrites the forwarded address, and the standalone API retains its direct connection behavior. Tests cover both configurations.
+- WSL stopped after the last terminal session ended. Keeping a session attached with `docker compose wait web` restored reliable access from Windows. The README includes this step.
+
+**Evidence** — Commits `5d4a159` and `861d1c6` add the frontend container and Compose deployment. [Delivery checks](TEST_PLAN.md#delivery-checklist) record the results. The local database transfer compared SHA-256 digests across all seven application tables inside the import transaction and again after startup. The original cluster was retained as a separate backup.
+
+**Scope** — These are Codex-assisted checks. The project owner should be able to explain role scoping, task transitions, project membership and the deployment configuration. The checks cover local delivery and do not certify a production hosting environment.

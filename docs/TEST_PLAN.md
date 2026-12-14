@@ -2,7 +2,7 @@
 
 [Schedule](../PLAN.md) · [Business rules](ARCHITECTURE.md) · [API](API.md)
 
-**Status** — All 24 checks passed with both PGlite and PostgreSQL 17.12. The five [browser scenarios](../frontend/tests/workspace.spec.ts) passed on Microsoft Edge with a production React build and an isolated NestJS API.
+**Status** — All 25 checks passed with both PGlite and PostgreSQL 17.12. The six [browser scenarios](../frontend/tests/workspace.spec.ts) passed on Microsoft Edge with a production React build and an isolated NestJS API.
 
 - [Database tests](../backend/test/schema.test.cjs) exercise migrations, rollback and constraints.
 - [Authentication tests](../backend/test/auth.test.cjs) cover repeatable seeding, visibility queries, login, expiry, logout, origin checks, rate limits and the manager-only developer directory.
@@ -17,6 +17,7 @@ Run `npm test` from `backend/`. PGlite uses one connection. To exercise competin
 Run `npm run test:e2e` in `frontend/` after [setting up Playwright](../README.md#verify-the-frontend). The test API uses its own in-memory database and generated password.
 
 - Follow a protected link with filters, switch accounts and verify that another developer cannot see the task.
+- Refresh the session after a different account takes over in another tab. Check that a developer cannot see the previous manager's cached results.
 - Create and edit a project, add a developer and verify the eligible assignees. Assign and edit a task and confirm that removing its assignee is blocked.
 - Progress a task, post a comment, check activity and reopen as a manager.
 - Navigate from the overdue metric to the task list and use the mobile drawer at 390 pixels.
@@ -35,7 +36,7 @@ The review covered request validation, role and resource checks, assignment inte
 
 The backend image was built under a temporary Docker engine in WSL. The smoke test ran development and production containers against PostgreSQL in an isolated network namespace. It verified migration, repeat seeding, non-root execution, Docker health, documentation exposure, login, dashboard data, logout and rejection of a revoked cookie. The development and production containers were stopped after the checks. No Docker service was installed permanently.
 
-The browser tests exercise the Vite proxy and real requests with a session cookie. The full Compose network, host-to-container access and TLS termination still need integration testing. For a multi-instance deployment, review shared login rate limits and expired session cleanup.
+The browser tests exercise the Vite proxy and real requests with a session cookie. A separate Compose run verified the Nginx proxy from Windows, including Swagger, protected deep links and all three demo roles. This assessment uses local HTTP. TLS termination and multi-instance deployment have not been tested.
 
 ## Repeatable demo and test data
 
@@ -97,10 +98,12 @@ Use a fresh seed. Run the main flow at desktop width and repeat the essential ac
 
 ## Delivery checklist
 
-- [ ] From a clean checkout, create the local environment file using `.env.example` and supply local values. Confirm no credentials are committed.
-- [ ] Run the planned `docker compose up --build` workflow in a fresh Compose project. Confirm all three services start, migrations succeed and optional demo seeding works.
-- [ ] Check login, Swagger, a browser deep link and persistence after restart. Running the seed twice must leave counts unchanged.
-- [ ] Run linting, type checks, production builds, automated tests and the browser rehearsal. Record the actual commands, results and remaining issues.
-- [ ] Review the Git history and diff for accidental files, authorization gaps, unhandled errors and missing tests.
-- [ ] Update the [README](../README.md) with verified commands, environment variables, demo access, URLs, migrations, test isolation and safe shutdown instructions.
-- [ ] Complete the [AI log](AI_USAGE.md). Be ready to explain the membership constraint, transaction, role scopes and one issue found during verification.
+- [x] Prepared a clean working tree with the committed application code, the deployment files and a generated root environment. Verified that generating the file again preserves it.
+- [x] Built the two application images with Docker Engine 29.1.3 and Compose 2.40.3 on Ubuntu 24.04 under WSL 2. Verified Nginx configuration, non-root runtime users, successful migrations and readiness for all three services.
+- [x] Opened the web application and Swagger from Windows in Edge. Created and edited a project, assigned Ada a task, posted a comment, completed the task and confirmed 100% progress. Ben could not open the task. The manager reopened it and saw three history events and 0% progress.
+- [x] Ran `docker compose down` and `docker compose up -d --wait` in the isolated review project. Rerunning migrations and seeding preserved four projects, seven tasks, two comments, nine history events and the reopened task. The review volume was removed after the check.
+- [x] Ran both TypeScript builds, the backend suite on PGlite and PostgreSQL, the six Playwright scenarios in Edge and Oxlint on the application and test sources. All passed.
+- [x] Reviewed Git history, checked whitespace with `git diff --check` and confirmed environment files, local databases and credentials are excluded.
+- [x] Updated the [README](../README.md) and [AI usage log](AI_USAGE.md) with the verified setup, design choices and corrections.
+
+For a repeatable static check from the repository root run `npm exec --yes --package=oxlint -- oxlint frontend/src frontend/tests frontend/playwright.config.ts frontend/vite.config.ts backend/src backend/test scripts`. For browser prerequisites and test commands see [frontend verification](../README.md#verify-the-frontend).
