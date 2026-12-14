@@ -31,6 +31,31 @@ test('protects deep links, filters tasks and clears the manager session on logou
   await expect(page.getByText('Test access form')).toHaveCount(0)
 })
 
+test('a refreshed session isolates fresh task results from the previous account', async ({ page }) => {
+  const start = Date.now()
+  await page.clock.setFixedTime(start)
+  await login(page, 'manager')
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+
+  // Expire the session query's 15-second freshness window before caching the task list.
+  await page.clock.setFixedTime(start + 16_000)
+  await page.getByLabel('Search all tasks').fill('access form')
+  await page.getByLabel('Search all tasks').press('Enter')
+  const benTask = page.getByRole('link', { name: 'Test access form' })
+  await expect(benTask).toBeVisible()
+
+  // Replace the shared cookie without calling this tab's login or logout handlers.
+  const result = await page.request.post('/api/auth/login', {
+    headers: { Origin: new URL(page.url()).origin },
+    data: { email: 'ada@example.test', password: process.env.E2E_PASSWORD },
+  })
+  expect(result.ok()).toBe(true)
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+  await expect(page.getByRole('heading', { name: 'My tasks' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Review access form' })).toBeVisible()
+  await expect(benTask).toHaveCount(0)
+})
+
 test('a manager creates and edits a project, manages membership and assigns a task', async ({ page }) => {
   await login(page, 'manager', '/projects')
   await page.getByRole('button', { name: 'New project' }).click()
