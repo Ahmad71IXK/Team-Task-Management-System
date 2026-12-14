@@ -1,6 +1,6 @@
 # Team Task Management System
 
-**Backend progress** — The NestJS API, PostgreSQL migrations, demo data, Swagger documentation and [backend Dockerfile](backend/Dockerfile) are ready. The React interface and full Docker Compose setup remain planned.
+Relay is a team task manager built with React, TypeScript, NestJS and PostgreSQL. Managers organize projects and assign work. Developers update their tasks, add comments and track changes. The [React workspace](#run-the-react-workspace) and REST API run locally. The [backend Dockerfile](backend/Dockerfile) is available. Full Docker Compose deployment is pending.
 
 ## Install and test
 
@@ -16,7 +16,7 @@ The tests compile TypeScript and use isolated PGlite databases by default. To ex
 
 ## Start the API
 
-To initialize an empty development database on PostgreSQL 16 or later, copy `backend/.env.example` to `backend/.env` and set `DATABASE_URL` to its PostgreSQL connection URL. From `backend/` run `npm run migration:run`. The initial rollback via `npm run migration:revert` drops all seven application tables and their data. Use it only on a disposable database.
+To initialize an empty development database on PostgreSQL 16 or later, copy `backend/.env.example` to `backend/.env` and set `DATABASE_URL` to its PostgreSQL connection URL. For React, set `APP_ORIGIN=http://localhost:5173` in that file. From `backend/` run `npm run migration:run`. The initial rollback via `npm run migration:revert` drops all seven application tables and their data. Use it only on a disposable database.
 
 For a local demo, set `DEMO_PASSWORD` in the ignored `backend/.env` file to a unique password of 12–128 characters. Run these commands from `backend/` after migrating.
 
@@ -27,9 +27,41 @@ npm start
 
 The seed creates `manager@example.test`, `ada@example.test` and `ben@example.test`, three projects and six tasks. All three demo accounts use the supplied password. Repeating the command preserves edits and passwords. Seeding is disabled in production. Starting the server alone never seeds data.
 
+## Run the React workspace
+
+Set `APP_ORIGIN=http://localhost:5173` in `backend/.env` **before starting NestJS**. If the API is already running, restart it after editing the file. Copy `frontend/.env.example` to `frontend/.env` for the local Vite proxy. Keep database credentials and demo passwords in the ignored backend file only.
+
+From the repository root, start the frontend in a separate terminal.
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+Open [Relay](http://localhost:5173) and use a demo email with the `DEMO_PASSWORD` you supplied during seeding. Sign in as the manager to create projects, manage members and assign tasks. Sign out and use a developer account to see only assigned work. Press Ctrl+K or Cmd+K to focus task search.
+
+Vite forwards `/api` to `API_TARGET` (default `http://127.0.0.1:3000`). Use [Swagger via the proxy](http://localhost:5173/api/docs) for interactive requests with this origin. The browser keeps the session in an HttpOnly cookie.
+
+### Inspect NestJS modules
+
+For local development only, set `NODE_ENV=development` and `NEST_DEVTOOLS=true` in `backend/.env`, then restart the API. Connect [NestJS Devtools](https://devtools.nestjs.com) to the local inspector on port `8000` and open the graph. The inspector supplies graph data to the Devtools application. Keep the inspector on a trusted development machine and leave it disabled in shared environments. See the [NestJS Devtools guide](https://docs.nestjs.com/devtools/overview).
+
+### Verify the frontend
+
+After installing dependencies in both folders, run these commands from `frontend/`.
+
+```sh
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+With Edge installed, PowerShell users can skip the browser download and run `$env:PLAYWRIGHT_CHANNEL='msedge'` before `npm run test:e2e`. The browser suite builds both apps, serves the production bundle at `127.0.0.1:5174`, and starts a separate API on port `3100` with a disposable PGlite database. The suite generates a temporary password. Your running API, PostgreSQL data and demo credentials stay separate.
+
 ## Try the API with Swagger
 
-1. Open [Swagger UI](http://localhost:3000/api/docs) after starting the development API. The [OpenAPI JSON](http://localhost:3000/api/docs/openapi.json) is also available. Both routes are disabled in production.
+1. Open [Swagger through React](http://localhost:5173/api/docs) or, for API-only development with the original template, [Swagger directly](http://localhost:3000/api/docs). The [OpenAPI JSON](http://localhost:3000/api/docs/openapi.json) is also available. Both routes are disabled in production.
 2. Expand **POST /api/auth/login**, choose **Try it out**, and enter the manager email and your local demo password. Execute the request. The browser stores the HttpOnly cookie.
 3. Execute **GET /api/auth/me** and **GET /api/dashboard**. A fresh manager session should show three projects and six tasks. Follow the [task walkthrough](docs/API.md#example-workflow) to record status changes.
 4. Log out, sign in as Ada and check the dashboard again. Ada sees two projects and three tasks in the original seed.
@@ -82,7 +114,7 @@ The image runs compiled JavaScript as the `node` user. It defaults to production
 | [Architecture](docs/ARCHITECTURE.md) | Stack, permissions, status rules and dashboard calculations |
 | [Database design](docs/DATABASE.md) | Entity diagram, PostgreSQL tables, membership and assignment constraints |
 | [REST API](docs/API.md) | Routes, validation, response shapes and errors |
-| [Frontend plan](docs/FRONTEND.md) | Screens, user flows, responsive behavior and UI states |
+| [React workspace](docs/FRONTEND.md) | Screens, user flows, responsive behavior and UI states |
 | [Test and delivery plan](docs/TEST_PLAN.md) | Seed scenarios, automated checks, manual demo and release checklist |
 | [AI usage log](docs/AI_USAGE.md) | Planning prompts, decisions and how to record implementation reviews |
 

@@ -2,7 +2,7 @@
 
 [Schedule](../PLAN.md) · [Business rules](ARCHITECTURE.md) · [API](API.md)
 
-**Status** — All 24 checks passed with both PGlite and PostgreSQL 17.12. The browser rehearsal is pending the frontend.
+**Status** — All 24 checks passed with both PGlite and PostgreSQL 17.12. The five [browser scenarios](../frontend/tests/workspace.spec.ts) passed on Microsoft Edge with a production React build and an isolated NestJS API.
 
 - [Database tests](../backend/test/schema.test.cjs) exercise migrations, rollback and constraints.
 - [Authentication tests](../backend/test/auth.test.cjs) cover repeatable seeding, visibility queries, login, expiry, logout, origin checks, rate limits and the manager-only developer directory.
@@ -11,6 +11,16 @@
 - [Production tests](../backend/test/production.test.cjs) check that documentation is disabled, the readiness probe detects an absent schema and the login cookie is marked Secure.
 
 Run `npm test` from `backend/`. PGlite uses one connection. To exercise competing edits over independent connections, run the same command with `TEST_POSTGRES_URL` set in the shell as described in the [README](../README.md). The workflow suite expects one success, one 409 response and exactly one additional history event.
+
+## React browser checks
+
+Run `npm run test:e2e` in `frontend/` after [setting up Playwright](../README.md#verify-the-frontend). The test API uses its own in-memory database and generated password.
+
+- Follow a protected link with filters, switch accounts and verify that another developer cannot see the task.
+- Create and edit a project, add a developer and verify the eligible assignees. Assign and edit a task and confirm that removing its assignee is blocked.
+- Progress a task, post a comment, check activity and reopen as a manager.
+- Navigate from the overdue metric to the task list and use the mobile drawer at 390 pixels.
+- Load the second page of filtered results, then change a filter and verify that pagination resets.
 
 ## Backend review
 
@@ -25,7 +35,7 @@ The review covered request validation, role and resource checks, assignment inte
 
 The backend image was built under a temporary Docker engine in WSL. The smoke test ran development and production containers against PostgreSQL in an isolated network namespace. It verified migration, repeat seeding, non-root execution, Docker health, documentation exposure, login, dashboard data, logout and rejection of a revoked cookie. The development and production containers were stopped after the checks. No Docker service was installed permanently.
 
-The full Compose network, host-to-container access, TLS termination, frontend proxy and interactive browser flow still need integration testing. For a multi-instance deployment, review shared login rate limits and expired session cleanup.
+The browser tests exercise the Vite proxy and real requests with a session cookie. The full Compose network, host-to-container access and TLS termination still need integration testing. For a multi-instance deployment, review shared login rate limits and expired session cleanup.
 
 ## Repeatable demo and test data
 

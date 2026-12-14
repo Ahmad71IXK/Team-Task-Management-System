@@ -64,6 +64,16 @@ These examples have not been executed. Use one feature at a time and adapt each 
 4. **Frontend** — “Connect the task detail screen to the documented API. Handle stale versions, failed comments and unauthorized access. Check session changes and narrow screens.”
 5. **Review** — “Compare the current diff with each business rule. Identify concrete failures with file references and missing tests. Separate confirmed bugs from unverified concerns.”
 
+## React, API integration and NestJS Devtools
+
+**Tool and request** — OpenAI Codex. Build the React interface, configure local environments, display the NestJS module graph and separate pages from reusable components. Commit and publish completed phases to the development branch.
+
+**Design decisions** — Use React Router for protected URLs, TanStack Query for server state and a same-origin Vite proxy for the existing session cookie. Keep the inspector opt-in in development. The requested frontend reorganization moved layout, forms, data hooks and feature components out of the root of `src`.
+
+**Issues and corrections** — TypeScript identified five unused imports after the split. Removing those imports restored the build. A browser test showed that opening a filtered task URL before login led to the dashboard. Commit `5f1ff9d` moved redirect handling into the session-aware app entry point. A second Vite development server conflicted with the running application, so the browser suite now runs the built bundle on a separate preview port.
+
+**Verification** — The frontend production build and the five Playwright tests in `3da70af` passed in Edge. A separate local check loaded the seeded PostgreSQL dashboard, verified desktop and mobile layouts, and read the NestJS inspector graph. The hosted Devtools interface requires a separate browser connection.
+
 ## Record during implementation
 
 For each significant AI-assisted change, copy this entry and fill it with evidence. Remove credentials, private correspondence and personal information from prompts and output.
