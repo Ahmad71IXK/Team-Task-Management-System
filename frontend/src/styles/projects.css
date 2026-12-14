@@ -1,0 +1,12 @@
+.project-search { max-width:350px }
+.project-grid { display:grid; gap:var(--gap); grid-template-columns:repeat(auto-fill, minmax(min(100%,310px),1fr)) }
+.project-card { padding:var(--pad); display:flex; flex-direction:column; gap:16px }
+.project-card h2 { display:flex; gap:12px; align-items:center; font-size:17px }
+.project-card h2 > svg { margin-left:auto; color:var(--muted) }
+.project-card p { overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden }
+.project-card .split { margin-top:auto; font-size:13px; color:var(--muted) }
+.members h2 svg { color:var(--brand) }
+.member { background:#f6f7fb; padding:4px 8px; border-radius:30px; font-size:13px }
+.member .icon-btn { height:26px; width:26px }
+.member .icon-btn:hover { background:#ffeaee; color:#d23853 }
+.members select { font-size:13px; padding:7px; max-width:100%; width:auto }
