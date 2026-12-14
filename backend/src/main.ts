@@ -9,7 +9,7 @@ import { HttpErrorFilter } from './common/http-error.filter';
 import { setupSwagger } from './openapi/setup';
 
 export async function createApp() {
-  const app = await NestFactory.create(AppModule, { abortOnError: false, logger: ['warn', 'error'] });
+  const app = await NestFactory.create(AppModule, { snapshot: config.devtools, abortOnError: false, logger: ['warn', 'error'] });
   app.setGlobalPrefix('api');
   app.use(cookieParser());
   app.use((_req: Request, res: Response, next: NextFunction) => {

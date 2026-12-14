@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { DevtoolsModule } from '@nestjs/devtools-integration';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/auth.module';
 import { config } from './config/settings';
@@ -13,6 +14,7 @@ import { HealthController } from './health.controller';
   controllers: [HealthController],
   imports: [
     TypeOrmModule.forRoot({ ...options, url: config.url, poolSize: config.poolSize, retryAttempts: 3 }),
+    ...(config.devtools ? [DevtoolsModule.register({ http: true, port: 8000 })] : []),
     AuthModule,
     UsersModule,
     ProjectsModule,
