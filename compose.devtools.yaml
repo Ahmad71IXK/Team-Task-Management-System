@@ -1,0 +1,7 @@
+# Local NestJS inspector. Start with both Compose files on a trusted machine.
+services:
+  api:
+    environment:
+      NEST_DEVTOOLS: "true"
+    ports:
+      - "127.0.0.1:8000:8000"
