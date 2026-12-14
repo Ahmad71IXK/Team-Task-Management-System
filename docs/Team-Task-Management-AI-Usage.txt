@@ -1,0 +1,65 @@
+Team Task Management System
+AI Usage and Developer Review
+
+Tool used — OpenAI Codex
+
+I used Codex to plan the work, implement features, write tests and prepare the Docker setup. I set the scope, chose the application structure and requested corrections when the generated work did not match my requirements. The prompts below summarize my instructions in English.
+
+1. Significant prompts and decisions I made
+
+Scope and planning
+“Start with planning and Markdown files only. Follow the assessment and leave out the extra ideas from my database proposal.”
+
+I redirected the work to the assessment after discussing additional ideas. This kept the first version focused on the two roles, projects, assignments, task progress, comments and status history.
+
+Backend architecture
+“Explain how NestJS organizes routes, services, authentication and roles. Use a layered architecture.”
+
+I originally proposed a routes-and-services structure with authentication in middleware. I questioned why controllers, modules and decorators were needed. After reviewing their responsibilities, I accepted the NestJS structure and chose layers within each feature. Controllers handle HTTP requests, guards check identity and roles, services enforce business rules, and TypeORM handles persistence.
+
+Database design
+“Create the database schema and entities and apply normalization rules.”
+
+I asked for a normalized schema. Codex implemented project membership as a separate relationship. Each task references an existing project and developer pair in that relationship. This prevents a task from being assigned to someone outside the project. Comments and status changes have separate records so each can retain its author and timestamp.
+
+2. Corrections I requested during development
+
+React structure
+“Why are the pages and reusable components all directly under src? Split them into components and organize the frontend.”
+
+I noticed that the initial React draft grouped pages, forms and shared UI files at the root of src. I asked Codex to reorganize it. The revised structure separates pages, layouts, routes, components, hooks, services, types, utilities and styles. For example, the task details page now uses separate components for comments, status history and task details. TypeScript caught five unused imports after the split. Codex removed them and rebuilt the frontend.
+
+NestJS inspection
+“Enable NestJS Devtools as well so I can see the modules.”
+
+I clarified that I wanted to inspect the NestJS module graph in addition to viewing Swagger and the task dashboard. Codex added an optional development inspector. The graph check confirmed that the application, authentication, project, task and dashboard modules were present.
+
+Validation and password hashing
+“Did you use Zod and bcrypt? Explain which tools this NestJS project uses.”
+
+I asked Codex to identify the actual implementation. The API uses NestJS ValidationPipe with class-validator and class-transformer for incoming data, and Argon2id for password hashing. This clarified which libraries I needed to understand when reviewing the backend.
+
+Delivery workflow
+“Make a separate, clearly described commit for each completed phase and use my development branch.”
+
+I asked for meaningful commit descriptions and separate changes for each phase. This made the frontend setup, feature work, fixes and deployment changes easier to review.
+
+3. Issues found through AI-assisted testing and how they were fixed
+
+Lost task filters after login
+A browser test opened /tasks?status=TODO while signed out. After login, the application sent the user to the dashboard and lost the filter. Codex moved the redirect decision into the session-aware application entry point. The regression test verified that login restores the requested internal URL and its query parameters.
+
+Cached data after an account change
+The first React Query keys identified resources only by their URL. When another tab changed the active account, the previous user's task list could still be considered fresh. Codex added the user ID to each resource key. A browser test switched from the manager to a developer and confirmed that another developer's task disappeared.
+
+Concurrent status updates
+Two requests could attempt to change the same task version. The service locks the task row, checks its version and writes the new status and history entry in one transaction. The concurrency test confirmed that one request succeeded, the other returned HTTP 409 and only one history entry was added. A separate test forced the history insert to fail and verified that the status change rolled back.
+
+Docker and login rate limits
+Behind Nginx, the API could treat different clients as a single address. Codex configured the private API to trust one proxy hop and configured Nginx to replace the forwarded client address. Tests verified separate limits for different clients and confirmed that direct API requests cannot change their limit through a forwarded header.
+
+4. Verification
+
+The final verification included 25 backend checks passing on both PGlite and PostgreSQL, six Playwright scenarios passing in Microsoft Edge, and a Docker Compose rehearsal with all three demo accounts. The rehearsal covered assignment, comments, completion, restricted access, manager reopening and data persistence after restart.
+
+The scope, architecture choices and review comments above were mine. Codex implemented the requested changes and ran the automated checks. I have separated my feedback from issues discovered by those tests.
