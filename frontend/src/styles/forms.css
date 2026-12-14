@@ -1,0 +1,45 @@
+dialog {
+  padding:0;
+  border:0;
+  border-radius:16px;
+  width:min(520px, calc(100% - 28px));
+  max-height:94dvh;
+  color:var(--ink);
+  box-shadow:0 20px 90px #16134438;
+}
+dialog::backdrop, .shade { background:#12153261; backdrop-filter:blur(3px) }
+body:has(dialog[open]) { overflow:hidden }
+.modal-inner { padding:var(--pad) }
+.modal-inner h2 { font-size:20px }
+.modal-inner > .split { margin-bottom:18px }
+.form { display:grid; gap:17px; grid-template-columns:minmax(0, 1fr) }
+.form label { display:grid; min-width:0; gap:7px; font-size:13px; font-weight:570 }
+.form label:has(+ small) { align-content:start }
+.form small { margin-top:-8px }
+input, textarea, select, .field-search, .top-search {
+  border:1px solid #dce0e9;
+  border-radius:8px;
+  background:white;
+  color:var(--ink);
+  padding:10px 12px;
+  font-size:14px;
+  font-weight:420;
+  font-family:inherit;
+  max-width:100%;
+}
+select { cursor:pointer; padding:9px 10px }
+textarea { resize:vertical; min-height:80px }
+input::placeholder, textarea::placeholder { color:#8890a4 }
+:is(input,select,textarea):focus, .top-search:focus-within, .field-search:focus-within {
+  outline:0;
+  border-color:#897cf1;
+  box-shadow:0 0 0 3px #695be217;
+}
+.field-search, .top-search { display:flex; gap:8px; align-items:center; color:var(--muted); padding:0 12px }
+.field-search input, .top-search input { width:100%; padding:0; flex:1; height:37px; background:none; border:0; box-shadow:none }
+.pair { display:grid; gap:14px; grid-template-columns:repeat(2,minmax(0,1fr)) }
+.form .actions { padding-top:6px }
+@media (max-width: 560px) {
+  .pair { grid-template-columns:minmax(0, 1fr) }
+  input, select, textarea { width:100%; font-size:16px }
+}

@@ -1,0 +1,100 @@
+:root {
+  font-family:"Inter Variable", Inter, system-ui, sans-serif;
+  font-size:14px;
+  color:#1b2136;
+  background:#f6f7fb;
+  font-synthesis:none;
+  -webkit-font-smoothing:antialiased;
+  --ink:#1b2136;
+  --body:#4e5871;
+  --muted:#68728a;
+  --stroke:#e4e7ef;
+  --brand:#6051d9;
+  --tint:#efedff;
+  --gap:20px;
+  --pad:24px;
+  --rail:232px;
+}
+* { box-sizing:border-box }
+body, h1, h2, h3, p, dl, dd { margin:0 }
+body { line-height:1.5 }
+h1, h2, h3, .prose, .notice, dd { overflow-wrap:anywhere }
+h1 { font-size:29px; letter-spacing:-.04em; font-weight:710; line-height:1.25 }
+h2 { font-size:16px; font-weight:660; letter-spacing:-.025em; line-height:1.4 }
+h3 { font-size:11px; text-transform:uppercase; letter-spacing:.1em; font-weight:640 }
+p, small, .muted { color:var(--muted) }
+small { font-size:12px }
+strong { font-weight:620 }
+a { text-decoration:none; color:inherit }
+a:hover { color:var(--brand) }
+button, input, select, textarea { color:inherit; font:inherit; min-width:0 }
+button { cursor:pointer; background:none; border:0; padding:0 }
+button:disabled, select:disabled, input:disabled { opacity:.55; cursor:not-allowed }
+svg, .avatar, .project-mark { flex-shrink:0; vertical-align:middle }
+:focus-visible { outline:3px solid #9284ff; outline-offset:3px }
+.truncate { white-space:nowrap; min-width:0; overflow:hidden; text-overflow:ellipsis }
+.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+.split, .actions, .person, .btn, .text-link, .back, .brand, .padded h2 {
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.split { justify-content:space-between }
+.actions { flex-wrap:wrap }
+.end { justify-content:flex-end }
+.btn {
+  justify-content:center;
+  background:white;
+  border:1px solid #dce0ea;
+  min-height:40px;
+  padding:8px 16px;
+  font-size:13px;
+  font-weight:580;
+  border-radius:9px;
+  box-shadow:0 1px 2px #18214b0a;
+  gap:7px;
+  transition:background .15s ease, border-color .15s ease;
+}
+.btn svg, .padded h2 > svg { height:18px; width:18px }
+.btn:hover:enabled, .pressed { background:var(--tint); border-color:#cac4f8; color:var(--brand) }
+.btn.primary {
+  color:white;
+  background:var(--brand);
+  border-color:#5849cf;
+  box-shadow:0 2px 4px #4332c322, inset 0 1px 0 #ffffff20;
+}
+.btn.primary:hover:enabled { background:#4f40c8; color:white; border-color:#493ab7 }
+.compact { min-height:34px; padding:6px 12px; font-size:12.5px }
+.icon-btn { color:var(--muted); border-radius:7px; display:inline-grid; place-items:center; width:33px; height:33px; flex-shrink:0 }
+.icon-btn:hover:enabled { color:var(--brand); background:#f1f0fc }
+.text-link, .back { color:var(--brand); font-size:13px; gap:6px; font-weight:570; width:fit-content }
+.text-link:hover { color:#4836c3; text-decoration:underline }
+.brand { font-weight:760; color:var(--ink); letter-spacing:-.05em; font-size:24px; gap:10px }
+.brand img { width:34px }
+.avatar, .project-mark { display:inline-grid; place-items:center; width:36px; height:36px; border-radius:10px }
+.avatar { width:26px; height:26px; font-weight:650; font-size:11px; border-radius:50% }
+.color0 { color:#2066bd; background:#e3f0ff }
+.color1 { color:#6150d4; background:#eeeaff }
+.color2 { color:#098875; background:#dcf6ef }
+.color3 { color:#b75d22; background:#ffebd9 }
+.card {
+  min-width:0;
+  background:#fff;
+  border:1px solid var(--stroke);
+  border-radius:14px;
+  box-shadow:0 2px 4px #28325b04,0 1px 2px #141d4903;
+}
+a.card:hover { border-color:#c6bffa; box-shadow:0 3px 12px #443f9910 }
+.section-title, .padded { padding:var(--pad) }
+.padded, .stack { display:flex; flex-direction:column; min-width:0; gap:18px }
+.section-title { padding-block:19px }
+.feedback, .notice { display:flex; align-items:center; gap:10px; justify-content:center; color:var(--muted); padding:36px 16px; font-size:14px }
+#root > .feedback { min-height:100vh }
+.notice { border-radius:9px; color:#ad3546; background:#fff0f2; font-size:13px; padding:12px; flex-wrap:wrap; justify-content:flex-start }
+.spin { animation:spin .8s linear infinite; color:var(--brand) }
+@keyframes spin { to { transform:rotate(360deg) } }
+@media (max-width: 720px) {
+  :root { --pad:17px; --gap:15px }
+  h1 { font-size:24px }
+  .btn { padding:8px 12px }
+}

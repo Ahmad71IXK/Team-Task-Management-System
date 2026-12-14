@@ -1,0 +1,61 @@
+.login { min-height:100dvh; display:grid; grid-template-columns:49fr 51fr; background:white }
+.sign-in { display:flex; flex-direction:column; padding:clamp(28px, 5vh, 60px) 9% }
+.sign-in form { width:min(100%,385px); align-self:center; margin:auto; padding:56px 0; gap:22px }
+.sign-in h1 { font-size:34px; margin-bottom:9px }
+.sign-in p { font-size:15px; margin-bottom:10px }
+.sign-in label { font-size:14px }
+.sign-in input, .sign-in .btn { min-height:48px; font-size:15px; border-radius:10px; width:100% }
+.sign-in .btn { margin-top:4px }
+.password { display:block; position:relative; min-width:0 }
+.password input { padding-right:45px }
+.password button { position:absolute; right:8px; top:8px }
+.password svg { width:19px }
+.art {
+  position:relative;
+  isolation:isolate;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  min-height:665px;
+  overflow:hidden;
+  color:white;
+  background:radial-gradient(ellipse at 52% 37%,#9d93ff 0%,#7968ec 38%,transparent 72%),
+    linear-gradient(155deg,#4934c0,#6252de 52%,#4035ac);
+}
+.orbits { width:132%; aspect-ratio:1; top:41%; position:absolute; transform:translateY(-50%) rotate(-32deg) scaleY(.8); z-index:-1 }
+.orbits i { position:absolute; border:1px solid #f5f4ff21; border-radius:50% }
+.paper-stack { width:min(54%,355px); aspect-ratio:1.56; position:relative; margin-bottom:108px; transform:rotate(-8deg) }
+.paper-stack::before, .paper-stack::after, .paper {
+  position:absolute;
+  content:"";
+  inset:0;
+  background:#ffffff38;
+  border:1px solid #ffffff66;
+  border-radius:22px;
+  box-shadow:0 24px 50px #24157335;
+}
+.paper-stack::before { transform:translate(2%,13%) rotate(11deg) }
+.paper-stack::after { transform:translate(0,7%) rotate(6deg) }
+.paper { padding:9%; z-index:1; display:grid; grid-template-columns:19% 1fr; align-items:center; gap:14% 6%; background:linear-gradient(153deg,white,#f5f6ff) }
+.art-icon, .flying-check { display:grid; place-items:center; background:var(--tint); color:var(--brand); aspect-ratio:1; border-radius:13px }
+.art-lines i { display:block; width:71%; height:11px; background:#393368; border-radius:8px }
+.art-lines i+i { margin-top:11px; background:#dfdff3; width:90%; height:8px }
+.art-progress { grid-column:span 2; height:10px; background:#ebeafa; border-radius:10px }
+.art-progress i { display:block; width:72%; height:100%; background:#7566e8; border-radius:10px }
+.art-avatars { grid-column:span 2; justify-self:end; display:flex }
+.art-avatars b { width:34px; aspect-ratio:1; border:2px solid white; margin-left:-7px; border-radius:50%; display:grid; place-items:center; background:#cfc9ff; color:#534599; font-size:12px }
+.art-avatars b+b { background:#ffe3be; color:#9b5c15 }
+.art-avatars b:last-child { background:#bbf3ea; color:#208974 }
+.flying-check, .flying-line { z-index:2; position:absolute; box-shadow:0 13px 32px #28156838 }
+.flying-check { background:linear-gradient(135deg,#60e9bc,#12af99); color:white; width:26%; top:-16%; right:-11%; border-radius:26%; transform:rotate(21deg); border:1px solid #92f2d3 }
+.flying-line { display:flex; align-items:center; gap:10px; left:-17%; bottom:-7%; transform:rotate(11deg); background:white; color:#2d3152; font-weight:650; padding:15px 19px; border-radius:13px }
+.flying-line svg { color:#15aa8c }
+.art h2 { font-size:clamp(28px,2.5vw,40px); letter-spacing:-.04em; font-weight:700 }
+.art p { font-size:16px; color:#eceaff; margin-top:8px }
+@media (max-width: 850px) {
+  .login { grid-template-columns:1fr }
+  .art { display:none }
+  .sign-in { padding:32px 7% }
+  .sign-in h1 { font-size:30px }
+}
