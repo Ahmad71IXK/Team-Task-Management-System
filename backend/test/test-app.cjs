@@ -43,7 +43,7 @@ async function testDatabase() {
   };
 }
 
-async function startTestApp(t, { production = false, migrate = true } = {}) {
+async function startTestApp(t, { production = false, migrate = true, trustProxy = false } = {}) {
   const database = await testDatabase();
   let app;
   t.after(async () => {
@@ -56,7 +56,7 @@ async function startTestApp(t, { production = false, migrate = true } = {}) {
   const origin = production ? 'https://app.example.test' : 'http://localhost:5173';
   Object.assign(process.env, {
     NODE_ENV: production ? 'production' : 'test',
-    APP_ORIGIN: origin, COOKIE_SECURE: String(production), SESSION_TTL_HOURS: '1',
+    APP_ORIGIN: origin, COOKIE_SECURE: String(production), TRUST_PROXY: String(trustProxy), SESSION_TTL_HOURS: '1',
     // PGlite has one backend connection. PostgreSQL can exercise concurrent row locks.
     DB_POOL_SIZE: process.env.TEST_POSTGRES_URL ? '5' : '1',
     DATABASE_URL: database.url,

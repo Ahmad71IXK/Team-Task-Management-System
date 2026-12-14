@@ -10,6 +10,8 @@ import { setupSwagger } from './openapi/setup';
 
 export async function createApp() {
   const app = await NestFactory.create(AppModule, { snapshot: config.devtools, abortOnError: false, logger: ['warn', 'error'] });
+  // Only the private Compose listener sits behind a single proxy that replaces X-Forwarded-For.
+  if (config.trustProxy) app.getHttpAdapter().getInstance().set('trust proxy', 1);
   app.setGlobalPrefix('api');
   app.use(cookieParser());
   app.use((_req: Request, res: Response, next: NextFunction) => {

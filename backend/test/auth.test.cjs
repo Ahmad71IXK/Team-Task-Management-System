@@ -98,7 +98,7 @@ test('NestJS auth and developer directory', async t => {
 
   await t.test('login attempts are rate limited', async () => {
     for (let i = 0; i < 11; i++) {
-      const result = await login('invalid');
+      const result = await login('invalid').set('X-Forwarded-For', '192.0.2.' + (i + 1));
       if (result.status === 429) return;
       assert.equal(result.status, 400);
     }
